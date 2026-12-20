@@ -31,13 +31,17 @@ I got tired of pasting the same "ask me questions before coding" instructions in
 
 ## How it works
 
-Lodestar runs as a lightweight coordination layer in three fixed stages:
+Lodestar first routes the request by complexity so it doesn't waste time on trivial edits or under-plan big builds:
+
+- **`S` (clear single step):** At least 5 of 6 readiness dimensions are already clear. Skip questions, do the task, and run a minimal check.
+- **`M` (change in an existing repo):** Read existing project rules first (`AGENTS.md`, `CLAUDE.md`, etc.), ask 1-2 focused questions, output a lightweight **Delta plan** (add / modify / delete / untouched) plus explicit assumptions, pause for approval, execute, and verify.
+- **`L` (ambiguous new project or cross-module build):** Run all three fixed stages below.
 
 | Stage | Gate | What happens |
 |---|---|---|
-| 1. Clarify | < 95% | Reads your project files and `问题清单.md`, then asks up to 3 focused questions per round until a 6-dimension weighted score reaches at least 95%. |
-| 2. Plan and confirm | >= 95% | Prints a full framework (features, module layout, constraints, acceptance criteria) plus step-by-step prompts, then stops and waits for your approval. |
-| 3. Search and run | Approved | Scans your local skill folders first. If nothing fits, searches GitHub for relevant Agent Skills, runs a safety check, installs them, executes, and verifies the result. |
+| 1. Clarify | < 95% | Reads project rule files, workspace context, and `问题清单.md` (or `ISSUES.md`), then asks up to 3 focused questions per round until a 6-dimension weighted score reaches at least 95%. |
+| 2. Plan and confirm | >= 95% | Outputs a framework (or Delta plan for brownfield edits) with dependency order, high/medium-impact assumptions, verifiable acceptance criteria, and slice-by-slice prompts, then pauses for approval. |
+| 3. Search and run | Approved | Scans local skill folders first. If nothing fits, searches GitHub for Agent Skills, runs a safety check, installs them, executes slice by slice, and requires real verification evidence before claiming done. |
 
 It also keeps a handoff and issue log in `问题清单.md` (or reuses an existing `ISSUES.md`) at the project root: current stage, approved decisions, done/remaining checklist, exact next step, and unresolved blockers. When a context window fills up and you open a fresh chat, the next agent reads that file and picks up where you left off instead of re-asking answered questions.
 
@@ -123,7 +127,10 @@ python scripts/github_skill.py install owner/repo --skill skills/foo --name my-f
 
 ```text
 Lodestar/
-├── SKILL.md                    # Meta-skill instructions loaded by agents
+├── SKILL.md                    # Core routing and orchestration rules (kept lean)
+├── references/
+│   ├── templates.md            # Delta, full framework, spec check, and handoff templates
+│   └── guardrails.md           # Anti-rationalization table and verification standards
 ├── AGENT_SETUP.md              # Install instructions written for agents
 ├── README.md / README.zh-CN.md # English and Chinese docs
 ├── install.sh / install.ps1    # Auto-detecting install scripts
@@ -141,6 +148,20 @@ Lodestar/
 ├── GROWTH.md
 └── .gitignore
 ```
+
+## What Lodestar borrows (and what it skips)
+
+Version 1.2 combines the single sharpest idea from several well-known agent-workflow repos while staying a single installable skill with zero required packages:
+
+- **Evidence before completion** (`obra/superpowers`): no "done" without real command/test output or an honest note on what couldn't be verified.
+- **Anti-rationalization table** (`addyosmani/agent-skills`): blocks common excuses agents invent to skip questions, checks, or local skill scanning.
+- **Complexity-based routing** (`bmad-code-org/BMAD-METHOD`): small clear tasks skip ceremony; big ambiguous builds get full scoping.
+- **Delta specs for existing repos** (`Fission-AI/OpenSpec`): incremental add/modify/delete/untouched plans instead of rewriting giant greenfield PRDs.
+- **Project rules first + completeness check** (`github/spec-kit`): reads existing `AGENTS.md` / `CLAUDE.md` / `.cursorrules` before planning.
+- **Module splitting & dependency order** (`piercelamb/deep-project`): breaks oversized ideas into ordered slices to avoid overflowing context.
+- **Explicit assumptions & falsifiable criteria** (`dannwaneri/spec-writer`): lists high/medium-impact guesses upfront so you can catch mistakes in seconds.
+
+Deliberately skipped: multi-persona role-play armies, mandatory Node CLIs, and heavy boilerplate directories for small changes.
 
 ## Design notes
 

@@ -2,6 +2,20 @@
 
 All notable changes to Lodestar are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.0] - 2026-12-20
+
+### Added
+- **Progressive-disclosure `references/` directory**:
+  - `references/templates.md` with ready-to-use `M`-tier Delta change plan, `L`-tier full framework (module splitting, dependency ordering, explicit assumptions, verifiable acceptance criteria), 5-second spec completeness checklist, and cross-session `问题清单.md` / `ISSUES.md` handoff template.
+  - `references/guardrails.md` with an anti-rationalization table and evidence-before-completion verification tiers by artifact type.
+- **3-tier complexity routing (`S` / `M` / `L`)** in `SKILL.md` so clear single-step edits run immediately, existing-repo tweaks use lightweight Delta plans, and ambiguous builds go through the full 95% gate and decomposition.
+- **Project rules ("constitution") scan** in Phase 0 (`AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `CONTRIBUTING.md`, `README.md`) before asking clarifying questions.
+- **Cross-session handoff state + English trigger routing** and backup memory preservation in `install.sh` / `install.ps1` (preserving non-empty `data/success_memory.json` across managed reinstalls).
+
+### Changed
+- Streamlined `SKILL.md` to stay lean while keeping full decision rules and pointing heavy templates/guardrails to `references/`.
+- Updated `README.md`, `README.zh-CN.md`, and `SECURITY.md` for `1.2.0` (including credit to the 7 workflow patterns borrowed and what Lodestar deliberately skips).
+
 ## [1.1.0] - 2026-12-20
 
 ### Added
