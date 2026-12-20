@@ -4,6 +4,10 @@ All notable changes to Lodestar are documented here. Format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+- **Bilingual comparison image**: `docs/compare.en.svg` — a pure-English twin of the Chinese `compare.svg`, same visual system and zero external dependencies. `README.md` now renders the English image while `README.zh-CN.md` keeps the Chinese one, so switching README language switches the image.
+- **Trilingual showcase site (简体中文 / 繁體中文 / English)**: the site now has a language switcher in the header with `localStorage` persistence and shareable `?lang=zh-CN|zh-TW|en` deep links. All copy, ARIA labels, meta description, page title, and the interactive terminal scenarios switch instantly via a 216-entry dictionary.
+
 ### Fixed
 - **`--health` self-check returned `NOT-FOUND`**: the scanner deliberately excludes itself (via `SELF`) to avoid self-referential dispatch, but `resolve_health_target` had no self-fallback, so running a health check on Lodestar itself falsely reported "not found". Added a `SELF` fallback in target resolution.
 - **`--profile` had no standalone output branch**: passing `--profile` alone dumped the full skill list instead of a project profile, despite the docs promising profile-only output. Added `print_profile()` plus a dedicated `--profile` branch.

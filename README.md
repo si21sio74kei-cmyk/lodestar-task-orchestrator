@@ -16,7 +16,7 @@ A small meta-skill for AI coding agents. It keeps an agent from writing code bef
 </div>
 
 <p align="center">
-  <img src="docs/compare.svg" alt="Same prompt, two outcomes: without Lodestar the agent codes immediately and reworks; with Lodestar it clarifies to 95%, confirms a plan, then dispatches skills." width="100%">
+  <img src="docs/compare.en.svg" alt="Same prompt, two outcomes: without Lodestar the agent codes immediately and reworks; with Lodestar it clarifies to 95%, confirms a plan, then dispatches skills." width="100%">
 </p>
 
 ---
