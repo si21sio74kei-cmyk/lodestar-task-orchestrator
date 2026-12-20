@@ -4,9 +4,11 @@
 scan_skills.py — 扫描当前 Agent 全生态技能，输出结构化清单 / 项目画像 / 匹配结果。
 
 跨平台 / 跨 Agent（路径全部自动探测，不硬编码任何用户目录）：
-  - WorkBuddy      ~/.workbuddy/skills, <项目>/.workbuddy/skills
-  - Gemini CLI     ~/.gemini/config/skills, <项目>/.agents/skills
-  - Claude Code    ~/.claude/skills, <项目>/.claude/skills
+  - WorkBuddy          ~/.workbuddy/skills, <项目>/.workbuddy/skills
+  - Claude Code        ~/.claude/skills, <项目>/.claude/skills
+  - Gemini CLI         ~/.gemini/skills, <项目>/.gemini/skills
+  - Google Antigravity ~/.gemini/config/skills, <项目>/.agents/skills
+  - DeepSeek Harness   ~/.dsh/skills, <项目>/.dsh/skills
   - Cursor / Codex / OpenCode / 通用 .agents/skills 标准
   只扫描"真实存在"的目录；谁存在就用谁，多个 Agent 共存时全部纳入。
 
@@ -15,15 +17,15 @@ scan_skills.py — 扫描当前 Agent 全生态技能，输出结构化清单 / 
 用法：
     python scan_skills.py                              # 人类可读全量清单
     python scan_skills.py --json                       # 全量 JSON（含 source）
-    python scan_skills.py --user-only --json           # 只扫用户技能库（旧行为）
+    python scan_skills.py --user-only --json           # 只扫用户技能库
     python scan_skills.py --names                      # 只看去重后的名字
     python scan_skills.py --kw PPT --kw 演示           # 关键词过滤
     python scan_skills.py --project . --profile --json # 只输出项目画像
     python scan_skills.py --project . --match "做一个React落地页" --top 5 --json
     python scan_skills.py --decompose "做网站并要能登录，还要部署" --json
     python scan_skills.py --recall "做个PPT" --json
-    python scan_skills.py --record-success "做个PPT" --skills "workbuddy-pptx,ppt-master"
-    python scan_skills.py --root "D:/some/skills" --json
+    python scan_skills.py --record-success "做个PPT" --skills "ppt-skill-a,ppt-skill-b"
+    python scan_skills.py --root "~/.agents/skills" --json
 
 退出码：0 正常；非 0 表示扫描出错。
 """
@@ -923,7 +925,7 @@ def build_match_payload(args, items, summary, profile, project_tokens, min_score
 def main() -> int:
     ap = argparse.ArgumentParser(description="扫描当前 Agent 全生态技能并输出清单/画像/匹配")
     ap.add_argument("--root", action="append", default=[], help="覆盖默认根目录，可重复")
-    ap.add_argument("--user-only", action="store_true", help="只扫用户技能库（旧行为）")
+    ap.add_argument("--user-only", action="store_true", help="只扫用户级技能库")
     ap.add_argument("--project", default=None, help="项目路径，用于项目技能与项目画像")
     ap.add_argument("--profile", action="store_true", help="输出项目画像")
     ap.add_argument("--match", default=None, help="按任务描述做加权匹配")

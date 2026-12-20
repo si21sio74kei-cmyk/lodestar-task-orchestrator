@@ -3,392 +3,2703 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lodestar — 把模糊想法自动落地的 AI 技能调度引擎</title>
-<meta name="description" content="Lodestar 是一个元技能：先问到 95% 确定度，再自动调度合适的技能执行。支持 WorkBuddy、Claude Code、Gemini CLI、Antigravity、Codex、OpenCode、Cursor、DeepSeek Harness。">
+<title>Lodestar — 需求澄清与技能编排引擎</title>
+<meta name="description" content="Lodestar 是一个给 AI 编程 Agent 用的元技能：先把需求追问到 95% 确定度，再输出完整框架并暂停确认，确认后自动扫描本机与 GitHub 技能安全部署执行。">
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 <style>
-:root{
-  --bg:#0b0d12; --bg2:#11141c; --card:#151925; --card2:#1b2030;
-  --line:#262c3d; --txt:#e8ecf5; --muted:#98a2b8; --dim:#6b7590;
-  --amber:#f5b942; --blue:#5b9dff; --purple:#a97bff; --teal:#3fd1b0;
-  --green:#5ede8a; --coral:#ff7a6b;
+:root {
+  --bg: #0a0a0b;
+  --surface: #111113;
+  --surface-hover: #151518;
+  --line: #232327;
+  --text: #ececee;
+  --muted: #9b9ba4;
+  --dim: #868690;
+  --accent: #f5b942;
+  /* Apple x Google 融合系统原生字体栈（零外部字体请求） */
+  --font-display: "SF Pro Display", "Google Sans", "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-sans: "SF Pro Text", "Roboto", "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "SF Mono", "Google Sans Mono", "Roboto Mono", ui-monospace, Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --max-w: 1080px;
 }
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased}
-.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
-a{color:inherit;text-decoration:none}
 
-/* nav */
-nav{position:sticky;top:0;z-index:50;background:rgba(11,13,18,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
-.brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:19px;letter-spacing:.3px}
-.star-mark{width:26px;height:26px;position:relative;display:inline-block}
-.star-mark::before,.star-mark::after{content:"";position:absolute;inset:0;background:var(--amber);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
-.star-mark::after{inset:7px;background:var(--bg)}
-.nav-links{display:flex;gap:26px;font-size:14px;color:var(--muted)}
-.nav-links a:hover{color:var(--txt)}
-.nav-cta{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);padding:8px 15px;border-radius:9px;font-size:13px;font-weight:600;transition:.2s}
-.nav-cta:hover{border-color:var(--amber);color:var(--amber)}
-.nav-cta svg{width:16px;height:16px;fill:currentColor}
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-/* hero */
-.hero{text-align:center;padding:88px 0 64px;position:relative;overflow:hidden}
-.hero::before{content:"";position:absolute;top:-180px;left:50%;transform:translateX(-50%);width:760px;height:420px;background:radial-gradient(ellipse,rgba(91,157,255,.13),transparent 65%);pointer-events:none}
-.badge{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:100px;padding:7px 15px;font-size:12px;color:var(--muted);margin-bottom:26px}
-.badge .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal)}
-h1{font-size:clamp(38px,6.2vw,68px);line-height:1.13;font-weight:800;letter-spacing:-1.5px;margin-bottom:20px}
-h1 .glow{background:linear-gradient(100deg,var(--amber),var(--coral) 55%,var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p.sub{max-width:660px;margin:0 auto 34px;font-size:18px;color:var(--muted)}
-.hero-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;gap:9px;padding:13px 22px;border-radius:11px;font-size:15px;font-weight:600;transition:.2s}
-.btn-primary{background:var(--amber);color:#1a1206}
-.btn-primary:hover{background:#ffc95e;transform:translateY(-2px)}
-.btn-ghost{background:var(--card);border:1px solid var(--line);color:var(--txt)}
-.btn-ghost:hover{border-color:var(--dim);transform:translateY(-2px)}
-.btn svg{width:18px;height:18px;fill:currentColor}
-.hero-note{margin-top:22px;font-size:13px;color:var(--dim)}
-.hero-note code{background:var(--card);padding:3px 8px;border-radius:6px;color:var(--teal);font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+html {
+  scroll-behavior: smooth;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 
-/* stats */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:0 auto 30px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;text-align:center}
-.stat .n{font-size:30px;font-weight:800;letter-spacing:-1px}
-.stat .l{font-size:12px;color:var(--muted);margin-top:4px}
-.stat:nth-child(1) .n{color:var(--amber)}
-.stat:nth-child(2) .n{color:var(--blue)}
-.stat:nth-child(3) .n{color:var(--teal)}
-.stat:nth-child(4) .n{color:var(--purple)}
+body {
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.68;
+  overflow-x: hidden;
+}
 
-/* section */
-section{padding:64px 0}
-.sec-head{text-align:center;margin-bottom:46px}
-.sec-tag{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--amber);margin-bottom:12px}
-.sec-head h2{font-size:clamp(28px,4vw,42px);font-weight:800;letter-spacing:-.8px;margin-bottom:12px}
-.sec-head p{color:var(--muted);font-size:16px;max-width:620px;margin:0 auto}
+p {
+  text-wrap: pretty;
+}
 
-/* problem */
-.problem-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.pcard{border-radius:16px;padding:28px;border:1px solid var(--line)}
-.pcard.bad{background:linear-gradient(160deg,rgba(255,122,107,.06),var(--card))}
-.pcard.good{background:linear-gradient(160deg,rgba(94,222,138,.06),var(--card))}
-.pcard h3{font-size:19px;margin-bottom:18px;display:flex;align-items:center;gap:10px}
-.pcard.bad h3{color:var(--coral)}
-.pcard.good h3{color:var(--green)}
-.pcard ul{list-style:none;display:flex;flex-direction:column;gap:12px}
-.pcard li{padding-left:28px;position:relative;color:var(--muted);font-size:14px}
-.pcard li::before{position:absolute;left:0;top:0;font-weight:700}
-.pcard.bad li::before{content:"×";color:var(--coral)}
-.pcard.good li::before{content:"✓";color:var(--green)}
+a {
+  color: inherit;
+  text-decoration: none;
+}
 
-/* flow */
-.flow{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.phase{display:grid;grid-template-columns:1fr;gap:16px;max-width:900px;margin:0 auto}
-.phase-row{display:grid;grid-template-columns:64px 1fr;gap:20px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 26px;position:relative}
-.phase-num{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800}
-.p1 .phase-num{background:rgba(91,157,255,.14);color:var(--blue)}
-.p2 .phase-num{background:rgba(169,123,255,.14);color:var(--purple)}
-.p3 .phase-num{background:rgba(63,209,176,.14);color:var(--teal)}
-.phase-body h3{font-size:19px;margin-bottom:5px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.conf{font-size:11px;font-weight:600;padding:3px 10px;border-radius:100px;background:var(--card2);color:var(--muted)}
-.phase-body p{color:var(--muted);font-size:14px;margin-bottom:12px}
-.phase-body .pts{display:flex;gap:8px;flex-wrap:wrap}
-.phase-body .pts span{font-size:12px;background:var(--bg);border:1px solid var(--line);padding:5px 11px;border-radius:8px;color:var(--muted)}
-.phase-row.p1{border-left:3px solid var(--blue)}
-.phase-row.p2{border-left:3px solid var(--purple)}
-.phase-row.p3{border-left:3px solid var(--teal)}
-.iron{max-width:900px;margin:26px auto 0;text-align:center;background:rgba(245,185,66,.07);border:1px solid rgba(245,185,66,.25);border-radius:12px;padding:16px;color:var(--amber);font-size:14px;font-weight:600}
+button {
+  font-family: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
 
-/* features */
-.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.feat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;transition:.2s}
-.feat:hover{border-color:var(--dim);transform:translateY(-3px)}
-.feat .ic{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:15px}
-.feat h4{font-size:16px;margin-bottom:8px}
-.feat p{font-size:13px;color:var(--muted)}
-.f1 .ic{background:rgba(245,185,66,.14)} .f2 .ic{background:rgba(91,157,255,.14)}
-.f3 .ic{background:rgba(63,209,176,.14)} .f4 .ic{background:rgba(169,123,255,.14)}
-.f5 .ic{background:rgba(94,222,138,.14)} .f6 .ic{background:rgba(255,122,107,.14)}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 
-/* platforms */
-.plat{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.plat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.plat-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 16px;text-align:center;transition:.2s}
-.plat-card:hover{border-color:var(--teal)}
-.plat-card .pname{font-size:15px;font-weight:700;margin-bottom:8px}
-.plat-card .ppath{font-size:11px;color:var(--teal);font-family:ui-monospace,Consolas,monospace;word-break:break-all}
-.universal{margin-top:22px;background:rgba(63,209,176,.07);border:1px solid rgba(63,209,176,.28);border-radius:14px;padding:22px 26px;display:flex;gap:16px;align-items:center}
-.universal .uic{font-size:26px;flex-shrink:0}
-.universal h4{color:var(--teal);font-size:16px;margin-bottom:5px}
-.universal p{color:var(--muted);font-size:14px}
-.universal code{background:var(--bg);padding:2px 7px;border-radius:5px;color:var(--teal)}
+h1, h2, h3 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
 
-/* install */
-.install-box{background:var(--card);border:1px solid var(--line);border-radius:16px;max-width:820px;margin:0 auto;overflow:hidden}
-.tabs{display:flex;border-bottom:1px solid var(--line)}
-.tab{flex:1;padding:14px;text-align:center;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:.2s}
-.tab.active{color:var(--amber);border-bottom-color:var(--amber);background:rgba(245,185,66,.05)}
-.code-pane{display:none;padding:26px;background:var(--bg)}
-.code-pane.active{display:block}
-.code-pane .lbl{font-size:12px;color:var(--dim);margin-bottom:12px;font-family:ui-monospace,Consolas,monospace}
-.code-pane pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;line-height:1.9;color:var(--txt);overflow-x:auto;white-space:pre-wrap;word-break:break-all}
-.code-pane .cmt{color:var(--dim)}
-.code-pane .cmd{color:var(--teal)}
-.verify{max-width:820px;margin:18px auto 0;text-align:center;color:var(--muted);font-size:13px}
-.verify code{background:var(--card);padding:3px 9px;border-radius:6px;color:var(--blue)}
+.wrap {
+  width: 100%;
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 0 24px;
+}
 
-/* agent note */
-.agent{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--purple);border-radius:12px;padding:24px 26px;max-width:820px;margin:34px auto 0}
-.agent h4{color:var(--purple);font-size:16px;margin-bottom:8px}
-.agent p{color:var(--muted);font-size:14px}
-.agent code{color:var(--amber);background:var(--bg);padding:2px 7px;border-radius:5px}
+.mono {
+  font-family: var(--font-mono);
+}
 
-/* cta */
-.cta{text-align:center;padding:88px 0}
-.cta h2{font-size:clamp(28px,4vw,44px);font-weight:800;margin-bottom:14px}
-.cta p{color:var(--muted);font-size:17px;margin-bottom:28px}
-.cta .btn-primary{font-size:16px;padding:15px 30px}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
 
-footer{border-top:1px solid var(--line);padding:30px 0;text-align:center;color:var(--dim);font-size:13px}
-footer a{color:var(--muted)}
-footer a:hover{color:var(--amber)}
+.icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
-@media(max-width:820px){
-  .stats,.plat-grid{grid-template-columns:repeat(2,1fr)}
-  .feat-grid,.problem-grid{grid-template-columns:1fr}
-  .nav-links{display:none}
-  .hero{padding:60px 0 44px}
+/* Header & Navigation */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(10, 10, 11, 0.9);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+
+.scroll-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+
+.nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: 64px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.brand .icon-mark {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.brand-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--dim);
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.nav-links a {
+  transition: color 200ms var(--ease);
+}
+
+.nav-links a:hover {
+  color: var(--text);
+}
+
+.nav-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface);
+  white-space: nowrap;
+  transition: border-color 200ms var(--ease), color 200ms var(--ease);
+}
+
+.nav-star:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.nav-star .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Shared Section Rhythm */
+.section {
+  padding: 108px 0;
+  border-top: 1px solid var(--line);
+}
+
+.section-head {
+  margin-bottom: 52px;
+  max-width: 68ch;
+}
+
+.section-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--dim);
+  letter-spacing: 0.04em;
+  margin-bottom: 14px;
+}
+
+.section-eyebrow::before {
+  content: "";
+  width: 14px;
+  height: 1px;
+  background: var(--accent);
+}
+
+.section-head h2 {
+  font-size: clamp(26px, 3.2vw, 36px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  margin-bottom: 14px;
+}
+
+.section-head p {
+  font-size: 16px;
+  color: var(--muted);
+  line-height: 1.68;
+  max-width: 62ch;
+}
+
+/* Hero (Asymmetric Left Copy + Right Interactive Terminal) */
+.hero {
+  padding: 78px 0 92px;
+}
+
+.hero-frame {
+  position: relative;
+}
+
+.hero-frame::before,
+.hero-frame::after {
+  content: "";
+  position: absolute;
+  top: -18px;
+  width: 12px;
+  height: 12px;
+  border-top: 1px solid var(--line);
+  pointer-events: none;
+}
+
+.hero-frame::before {
+  left: 0;
+  border-left: 1px solid var(--line);
+}
+
+.hero-frame::after {
+  right: 0;
+  border-right: 1px solid var(--line);
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  gap: 56px;
+  align-items: center;
+}
+
+.hero-copy {
+  min-width: 0;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 22px;
+}
+
+.hero-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.hero h1 {
+  font-size: clamp(36px, 4.5vw, 54px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  margin-bottom: 20px;
+}
+
+.hero-lead {
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--muted);
+  max-width: 46ch;
+  margin-bottom: 28px;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 200ms var(--ease), border-color 200ms var(--ease), color 200ms var(--ease), transform 180ms var(--ease);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #0a0a0b;
+}
+
+.btn-primary:hover {
+  background: #f7c55f;
+}
+
+.btn-secondary {
+  border: 1px solid var(--line);
+  color: var(--text);
+  background: transparent;
+}
+
+.btn-secondary:hover {
+  border-color: var(--dim);
+}
+
+.prompt-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  padding: 9px 9px 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  margin-bottom: 34px;
+}
+
+.prompt-text {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prompt-prefix {
+  color: var(--accent);
+  margin-right: 6px;
+}
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--bg);
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: color 200ms var(--ease), border-color 200ms var(--ease);
+}
+
+.copy-btn:hover {
+  color: var(--text);
+  border-color: var(--dim);
+}
+
+.copy-btn.copied {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.copy-btn .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.hero-metrics {
+  display: flex;
+  align-items: flex-start;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.metric {
+  padding-right: 28px;
+}
+
+.metric + .metric {
+  padding-left: 28px;
+  border-left: 1px solid var(--line);
+}
+
+.metric-val {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.metric-val.is-accent {
+  color: var(--accent);
+}
+
+.metric-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Interactive Terminal Focal Visual */
+.terminal {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.terminal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.terminal-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.win-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.win-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid #38383f;
+}
+
+.preset-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.preset-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.preset-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dim);
+  white-space: nowrap;
+  transition: color 180ms var(--ease), background-color 180ms var(--ease);
+}
+
+.preset-btn:hover {
+  color: var(--text);
+}
+
+.preset-btn[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* Interactive 95% Gate Meter inside Terminal */
+.gate-strip {
+  padding: 12px 18px 24px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(10, 10, 11, 0.35);
+}
+
+.gate-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.gate-status {
+  color: var(--muted);
+}
+
+.gate-status.is-pass {
+  color: var(--accent);
+}
+
+.gate-score {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.gate-track {
+  position: relative;
+  height: 4px;
+  background: var(--line);
+  border-radius: 2px;
+  overflow: visible;
+}
+
+.gate-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(0.68);
+  transition: transform 280ms var(--ease), opacity 220ms var(--ease);
+}
+
+.gate-fill.is-blocked {
+  opacity: 0.45;
+}
+
+.gate-mark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: 95%;
+  width: 1px;
+  background: var(--text);
+  pointer-events: none;
+}
+
+.gate-mark::after {
+  content: "95%";
+  position: absolute;
+  bottom: -16px;
+  right: -2px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--dim);
+}
+
+.stage-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+
+.stage-tab {
+  position: relative;
+  height: 38px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--dim);
+  transition: color 180ms var(--ease), background-color 180ms var(--ease);
+}
+
+.stage-tab:hover {
+  color: var(--text);
+}
+
+.stage-tab[aria-selected="true"] {
+  color: var(--text);
+  background: var(--bg);
+}
+
+.stage-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+}
+
+.terminal-body {
+  padding: 20px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.78;
+  color: var(--muted);
+  min-height: 256px;
+  overflow-x: auto;
+}
+
+.t-cmd {
+  color: var(--text);
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.t-prompt {
+  color: var(--accent);
+  margin-right: 6px;
+}
+
+.t-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.t-tag {
+  color: var(--accent);
+  font-weight: 500;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.t-note {
+  color: var(--dim);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.t-line {
+  color: var(--muted);
+  padding-left: 16px;
+  position: relative;
+  margin-bottom: 4px;
+}
+
+.t-line::before {
+  content: "·";
+  position: absolute;
+  left: 5px;
+  color: var(--accent);
+}
+
+.t-line.is-plain::before {
+  color: var(--dim);
+}
+
+.t-foot {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.terminal-hint {
+  padding: 9px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--dim);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* 3-Second Architecture Strip */
+.arch-strip {
+  padding: 52px 0;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.arch-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.arch-header h2 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.arch-header p {
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 58ch;
+}
+
+.arch-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1.55fr) 28px minmax(0, 1fr) 28px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.arch-node {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  min-width: 0;
+}
+
+.arch-node.is-core {
+  border-color: var(--accent);
+}
+
+.arch-node-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--dim);
+  margin-bottom: 4px;
+}
+
+.arch-node.is-core .arch-node-kicker {
+  color: var(--accent);
+}
+
+.arch-node-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.arch-arrow {
+  display: flex;
+  justify-content: center;
+  color: var(--dim);
+}
+
+/* Before / After (Editorial Two-Column Hairline Split) */
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.compare-col {
+  padding: 36px 0;
+  min-width: 0;
+}
+
+.compare-col:first-child {
+  padding-right: 40px;
+  border-right: 1px solid var(--line);
+}
+
+.compare-col:last-child {
+  padding-left: 40px;
+}
+
+.compare-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 24px;
+}
+
+.compare-col.is-before .compare-title {
+  color: var(--muted);
+}
+
+.compare-col.is-after .compare-title {
+  color: var(--text);
+}
+
+.compare-marker {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dim);
+}
+
+.compare-col.is-after .compare-marker {
+  background: var(--accent);
+}
+
+.compare-list {
+  list-style: none;
+}
+
+.compare-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.62;
+}
+
+.compare-col.is-before .compare-list li {
+  color: var(--muted);
+}
+
+.compare-col.is-after .compare-list li {
+  color: var(--text);
+}
+
+.compare-list .icon {
+  margin-top: 4px;
+  width: 15px;
+  height: 15px;
+}
+
+.compare-col.is-before .compare-list .icon {
+  color: var(--dim);
+}
+
+.compare-col.is-after .compare-list .icon {
+  color: var(--accent);
+}
+
+.fit-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 48px;
+  margin-top: 28px;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.fit-strip strong {
+  color: var(--text);
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+/* Three-Stage Workflow (Asymmetric Sticky Rail + Timeline) */
+.workflow-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.38fr) minmax(0, 0.62fr);
+  gap: 64px;
+  align-items: start;
+}
+
+.workflow-rail {
+  position: sticky;
+  top: 96px;
+}
+
+.workflow-rail .section-head {
+  margin-bottom: 28px;
+}
+
+.iron-rule {
+  padding: 16px 0 16px 18px;
+  border-left: 2px solid var(--accent);
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.iron-rule span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.stages {
+  border-top: 1px solid var(--line);
+}
+
+.stage-item {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 20px;
+  padding: 32px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.stage-num {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  padding-top: 4px;
+}
+
+.stage-body {
+  min-width: 0;
+}
+
+.stage-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.stage-head h3 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.stage-gate {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.stage-body p {
+  font-size: 15px;
+  color: var(--muted);
+  line-height: 1.7;
+  max-width: 58ch;
+  margin-bottom: 20px;
+}
+
+.weights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 28px;
+}
+
+.weight-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.weight-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.weight-name {
+  color: var(--text);
+}
+
+.weight-pct {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.weight-track {
+  height: 2px;
+  width: 100%;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.weight-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+.stage-items-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.stage-items-line .sep {
+  color: var(--line);
+}
+
+.pipeline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.pipeline .icon {
+  width: 13px;
+  height: 13px;
+  color: var(--dim);
+}
+
+.pipeline .step-end {
+  color: var(--accent);
+}
+
+/* Core Specs (2-Column Ruled Index) */
+.specs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 48px;
+  border-top: 1px solid var(--line);
+}
+
+.spec-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 14px;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--line);
+  align-items: start;
+}
+
+.spec-item .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+  margin-top: 3px;
+}
+
+.spec-item h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.spec-item p {
+  font-size: 14.5px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.spec-item code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--surface);
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+/* Platforms Matrix (Allowed Surface Grid) */
+.section-head-split {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-bottom: 40px;
+}
+
+.section-head-split .section-head {
+  margin-bottom: 0;
+}
+
+.section-aside {
+  font-size: 14px;
+  color: var(--dim);
+  max-width: 32ch;
+  text-align: right;
+  padding-bottom: 6px;
+}
+
+.platform-matrix {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.platform-cell {
+  background: var(--surface);
+  padding: 24px 22px;
+  min-width: 0;
+  transition: background-color 200ms var(--ease);
+}
+
+.platform-cell:hover {
+  background: var(--surface-hover);
+}
+
+.platform-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.platform-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.platform-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.platform-path {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+.universal-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.universal-note .icon {
+  color: var(--accent);
+  margin-top: 3px;
+}
+
+.universal-note strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.universal-note code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+/* Install Area (3 Tabs + Copy Buttons) */
+.install-shell {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  max-width: 840px;
+}
+
+.tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  overflow-x: auto;
+}
+
+.tab {
+  position: relative;
+  height: 48px;
+  padding: 0 16px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color 200ms var(--ease);
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab[aria-selected="true"] {
+  color: var(--text);
+}
+
+.tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+}
+
+.tab-panel {
+  display: none;
+  padding: 24px;
+  background: var(--bg);
+}
+
+.tab-panel.active {
+  display: block;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.panel-caption {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.code-block {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--text);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.code-cmt {
+  color: var(--dim);
+}
+
+.code-key {
+  color: var(--accent);
+}
+
+.install-verify {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 20px;
+  max-width: 840px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.install-verify code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 4px 10px;
+}
+
+/* Typography & Visual System Note (Apple x Google System Stack) */
+.type-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 40px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.type-col {
+  padding: 28px 0;
+  min-width: 0;
+}
+
+.type-specimen {
+  font-size: 28px;
+  line-height: 1.25;
+  color: var(--text);
+  margin-bottom: 12px;
+  letter-spacing: -0.025em;
+}
+
+.type-specimen.is-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.type-specimen.is-body {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: 0;
+  padding-top: 4px;
+  padding-bottom: 3px;
+}
+
+.type-specimen.is-mono {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 20px;
+  color: var(--accent);
+  letter-spacing: -0.01em;
+  padding-top: 6px;
+  padding-bottom: 4px;
+}
+
+.type-role {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.type-stack {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--dim);
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.type-desc {
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+/* Closing CTA */
+.cta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.cta-copy {
+  max-width: 56ch;
+}
+
+.cta-copy h2 {
+  font-size: clamp(26px, 3.2vw, 36px);
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.cta-copy p {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.cta-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Footer */
+.site-footer {
+  border-top: 1px solid var(--line);
+  padding: 28px 0 42px;
+}
+
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.footer-links a {
+  color: var(--muted);
+  transition: color 200ms var(--ease);
+}
+
+.footer-links a:hover {
+  color: var(--text);
+}
+
+/* Live Region */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Restrained Scroll Reveal */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 280ms var(--ease), transform 280ms var(--ease);
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+  .hero {
+    padding: 56px 0 68px;
+  }
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .arch-flow {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .arch-arrow {
+    transform: rotate(90deg);
+  }
+  .workflow-layout {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .workflow-rail {
+    position: static;
+  }
+  .section-head-split {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .section-aside {
+    text-align: left;
+    max-width: 48ch;
+  }
+  .platform-matrix {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .type-grid {
+    grid-template-columns: 1fr;
+  }
+  .type-col + .type-col {
+    border-top: 1px solid var(--line);
+  }
+  .cta-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 680px) {
+  .wrap {
+    padding: 0 20px;
+  }
+  .nav-links,
+  .brand-meta,
+  .hero-frame::before,
+  .hero-frame::after {
+    display: none;
+  }
+  .section {
+    padding: 72px 0;
+  }
+  .hero {
+    padding: 40px 0 56px;
+  }
+  .prompt-line {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .hero-metrics {
+    width: 100%;
+  }
+  .metric {
+    flex: 1;
+    padding-right: 12px;
+  }
+  .metric + .metric {
+    padding-left: 12px;
+  }
+  .metric-val {
+    font-size: 24px;
+  }
+  .compare-grid,
+  .fit-strip {
+    grid-template-columns: 1fr;
+  }
+  .compare-col:first-child {
+    padding-right: 0;
+    padding-bottom: 24px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .compare-col:last-child {
+    padding-left: 0;
+    padding-top: 28px;
+  }
+  .stage-item {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .weights-grid,
+  .specs-grid,
+  .platform-matrix {
+    grid-template-columns: 1fr;
+  }
+  .terminal-bar {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .terminal-left {
+    width: 100%;
+    gap: 8px;
+  }
+  .win-dots {
+    display: none;
+  }
+  .preset-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .preset-btn {
+    padding: 0 6px;
+    font-size: 11.5px;
+    text-align: center;
+  }
+  .terminal-bar .copy-btn {
+    margin-left: auto;
+  }
+  .terminal-hint {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .tab {
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .tab-panel {
+    padding: 18px;
+  }
+  .code-block {
+    font-size: 12px;
+  }
+  .footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 </style>
 </head>
 <body>
 
-<nav>
-<div class="wrap">
-  <div class="brand"><span class="star-mark"></span> Lodestar</div>
-  <div class="nav-links">
-    <a href="#how">工作原理</a>
-    <a href="#platforms">支持平台</a>
-    <a href="#install">安装</a>
-    <a href="#repo">GitHub</a>
-  </div>
-  <a class="nav-cta" href="https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator" target="_blank">
-    <svg viewBox="0 0 16 16"><path d="M8 .5a7.5 7.5 0 0 0-2.37 14.62c.37.07.5-.16.5-.35v-1.36c-2.04.44-2.47-.87-2.47-.87-.33-.85-.81-1.08-.81-1.08-.67-.46.05-.45.05-.45.74.05 1.13.76 1.13.76.66 1.12 1.72.8 2.14.61.07-.48.26-.8.47-.99-1.63-.19-3.35-.82-3.35-3.62 0-.8.29-1.45.76-1.96-.08-.19-.33-.93.07-1.94 0 0 .62-.2 2.03.76a7 7 0 0 1 3.7 0c1.41-.96 2.03-.76 2.03-.76.4 1.01.15 1.75.07 1.94.47.51.76 1.16.76 1.96 0 2.81-1.72 3.43-3.36 3.61.27.23.5.68.5 1.37v2.03c0 .19.13.42.5.35A7.5 7.5 0 0 0 8 .5Z"/></svg>
-    Star on GitHub
-  </a>
-</div>
-</nav>
-
-<header class="hero">
-<div class="wrap">
-  <div class="badge"><span class="dot"></span> Agent Skills · 跨平台元技能</div>
-  <h1>别让 AI 想到<br>就<span class="glow">开干</span></h1>
-  <p class="sub">一个模糊想法进去，一份 95% 确定的方案 + 自动选好的技能出来。Lodestar 是给 AI 编程助手的北极星：先问对问题，再调对工具，最后验证结果。</p>
-  <div class="hero-btns">
-    <a class="btn btn-primary" href="https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator" target="_blank">
-      <svg viewBox="0 0 16 16"><path d="M8 .5a7.5 7.5 0 0 0-2.37 14.62c.37.07.5-.16.5-.35v-1.36c-2.04.44-2.47-.87-2.47-.87-.33-.85-.81-1.08-.81-1.08-.67-.46.05-.45.05-.45.74.05 1.13.76 1.13.76.66 1.12 1.72.8 2.14.61.07-.48.26-.8.47-.99-1.63-.19-3.35-.82-3.35-3.62 0-.8.29-1.45.76-1.96-.08-.19-.33-.93.07-1.94 0 0 .62-.2 2.03.76a7 7 0 0 1 3.7 0c1.41-.96 2.03-.76 2.03-.76.4 1.01.15 1.75.07 1.94.47.51.76 1.16.76 1.96 0 2.81-1.72 3.43-3.36 3.61.27.23.5.68.5 1.37v2.03c0 .19.13.42.5.35A7.5 7.5 0 0 0 8 .5Z"/></svg>
-      ⭐ Star on GitHub
+<header class="site-header">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="Lodestar 首页">
+      <svg class="icon icon-mark" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2.5L14.2 9.8L21.5 12L14.2 14.2L12 21.5L9.8 14.2L2.5 12L9.8 9.8L12 2.5Z"/>
+      </svg>
+      <span>Lodestar</span>
+      <span class="brand-meta">MIT</span>
     </a>
-    <a class="btn btn-ghost" href="#install">查看安装方式</a>
-  </div>
-  <p class="hero-note">复制一句话给 Agent：<code>用 Lodestar 帮我做一个校园报名系统</code></p>
 
-  <div class="stats" style="margin-top:56px">
-    <div class="stat"><div class="n">95%</div><div class="l">确定度门槛</div></div>
-    <div class="stat"><div class="n">6</div><div class="l">加权评估维度</div></div>
-    <div class="stat"><div class="n">9</div><div class="l">支持平台</div></div>
-    <div class="stat"><div class="n">0</div><div class="l">硬编码路径</div></div>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="#workflow">三阶段流程</a>
+      <a href="#platforms">支持平台</a>
+      <a href="#install">安装</a>
+      <a href="#design-system">排版系统</a>
+    </nav>
+
+    <a class="nav-star" href="https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator" target="_blank" rel="noopener">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <polygon points="12 2.5 14.9 8.6 21.6 9.5 16.7 14.1 17.9 20.8 12 17.6 6.1 20.8 7.3 14.1 2.4 9.5 9.1 8.6 12 2.5"/>
+      </svg>
+      <span>Star on GitHub</span>
+    </a>
   </div>
-</div>
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
 </header>
 
-<section>
-<div class="wrap">
-  <div class="sec-head">
-    <div class="sec-tag">Why Lodestar</div>
-    <h2>问题不是 AI 不够强，是它太急着动手</h2>
-    <p>好 Agent 的差异不在执行力，而在于会不会先停下来问清楚、选对工具、再验证结果。</p>
-  </div>
-  <div class="problem-grid">
-    <div class="pcard bad">
-      <h3>没有 Lodestar</h3>
-      <ul>
-        <li>说“做个后台”，它立刻开写，技术栈全猜错</li>
-        <li>范围不清，做到一半方向变了，推倒重来</li>
-        <li>不知道你装了哪些技能，重复造轮子</li>
-        <li>上下文一断，你得把需求重新讲一遍</li>
-        <li>没有验收标准，“差不多”就算完成</li>
-      </ul>
-    </div>
-    <div class="pcard good">
-      <h3>有了 Lodestar</h3>
-      <ul>
-        <li>先追问到 6 维打分 ≥95%，才允许动手</li>
-        <li>输出完整框架，等你确认“开始”再执行</li>
-        <li>自动扫描本地技能，不够才去 GitHub 找</li>
-        <li>问题清单.md 做跨会话记忆，断了能接上</li>
-        <li>逐条对照验收标准自查，不达标补做</li>
-      </ul>
-    </div>
-  </div>
-</div>
-</section>
+<main id="top">
 
-<section class="flow" id="how">
-<div class="wrap">
-  <div class="sec-head">
-    <div class="sec-tag">How it works</div>
-    <h2>三个阶段，顺序不可颠倒</h2>
-    <p>Lodestar 是调度层，不是又一个干活的。它把“想清楚再动手”变成一套可执行的流程。</p>
-  </div>
-  <div class="phase">
-    <div class="phase-row p1">
-      <div class="phase-num">1</div>
-      <div class="phase-body">
-        <h3>需求澄清 <span class="conf">把握度 &lt; 95%</span></h3>
-        <p>先只读扫描你的项目和历史问题清单，然后每轮最多问 3 个“真会改变结果”的问题，直到 6 个加权维度打分达标。</p>
-        <div class="pts"><span>目标产物 25%</span><span>受众场景 15%</span><span>内容素材 20%</span><span>风格约束 15%</span><span>验收标准 15%</span><span>范围边界 10%</span></div>
+  <!-- 首屏：左侧价值主张 + 右侧可交互 95% 闸门终端 -->
+  <section class="hero" aria-label="产品概览">
+    <div class="wrap hero-frame">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="hero-eyebrow">
+            <span class="hero-dot" aria-hidden="true"></span>
+            <span>需求澄清与技能编排引擎</span>
+          </div>
+          <h1>先问到 95% 确定，<br>再让 AI 动手。</h1>
+          <p class="hero-lead">Lodestar 是装在 AI 编程 Agent 里的元技能。抛给它一个模糊想法，它先追问澄清、输出完整方案并暂停等确认，再自动扫描本机或 GitHub 技能安全执行。</p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator" target="_blank" rel="noopener">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <polygon points="12 2.5 14.9 8.6 21.6 9.5 16.7 14.1 17.9 20.8 12 17.6 6.1 20.8 7.3 14.1 2.4 9.5 9.1 8.6 12 2.5"/>
+              </svg>
+              <span>Star on GitHub</span>
+            </a>
+            <a class="btn btn-secondary" href="#install">查看安装方式</a>
+          </div>
+
+          <div class="prompt-line" role="group" aria-label="调用示例">
+            <code class="prompt-text"><span class="prompt-prefix">&gt;</span><span id="hero-prompt-text">用 Lodestar 帮我做一个校园报名系统</span></code>
+            <button type="button" class="copy-btn" id="hero-prompt-copy" data-copy="用 Lodestar 帮我做一个校园报名系统" aria-label="复制调用示例">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span>复制</span>
+            </button>
+          </div>
+
+          <div class="hero-metrics" aria-label="核心指标">
+            <div class="metric">
+              <div class="metric-val is-accent tnum">95%</div>
+              <div class="metric-label">确定度门槛</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val tnum">9</div>
+              <div class="metric-label">支持平台</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val tnum">0</div>
+              <div class="metric-label">硬编码路径</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="terminal" aria-label="Lodestar 交互式三阶段模拟终端">
+          <div class="terminal-bar">
+            <div class="terminal-left">
+              <div class="win-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <div class="preset-tabs" role="group" aria-label="切换示例场景">
+                <button type="button" class="preset-btn" data-preset="campus" aria-pressed="true">校园报名系统</button>
+                <button type="button" class="preset-btn" data-preset="report" aria-pressed="false">数据周报脚本</button>
+                <button type="button" class="preset-btn" data-preset="site" aria-pressed="false">开源官网重构</button>
+              </div>
+            </div>
+            <button type="button" class="copy-btn" id="term-copy-btn" data-copy="用 Lodestar 帮我做一个校园报名系统" aria-label="复制当前终端示例指令">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span>复制</span>
+            </button>
+          </div>
+
+          <div class="gate-strip">
+            <div class="gate-row">
+              <span class="gate-status" id="gate-status">闸门锁定 · 未达 95% 确定度</span>
+              <span class="gate-score tnum" id="gate-score">68% / 95%</span>
+            </div>
+            <div class="gate-track" aria-hidden="true">
+              <div class="gate-fill is-blocked" id="gate-fill"></div>
+              <div class="gate-mark"></div>
+            </div>
+          </div>
+
+          <div class="stage-switcher" role="tablist" aria-label="切换工作流阶段">
+            <button type="button" class="stage-tab" role="tab" data-stage="0" aria-selected="true">01 需求澄清</button>
+            <button type="button" class="stage-tab" role="tab" data-stage="1" aria-selected="false">02 出框架</button>
+            <button type="button" class="stage-tab" role="tab" data-stage="2" aria-selected="false">03 检索部署</button>
+          </div>
+
+          <div class="terminal-body" id="terminal-body" aria-live="polite">
+            <!-- JS 渲染默认校园报名系统阶段 1 内容，同时保留完整静态首屏 -->
+            <div class="t-cmd"><span class="t-prompt">&gt;</span>用 Lodestar 帮我做一个校园报名系统</div>
+            <div class="t-head">
+              <span>[阶段 1] 需求澄清</span>
+              <span class="t-tag tnum">确定度 68%</span>
+            </div>
+            <div class="t-note">已只读扫描项目与问题清单.md，本轮仅追问 3 个关键缺口：</div>
+            <div class="t-line">报名对象与登录方式（校内学号 / 邮箱 / 免登录表单）？</div>
+            <div class="t-line">是否需要名额上限、候补审批或导出 Excel？</div>
+            <div class="t-line">目标部署环境与技术栈偏好？</div>
+            <div class="t-foot">未达 95% 门槛，禁止修改文件或直接开写代码。</div>
+          </div>
+
+          <div class="terminal-hint">
+            <span>切换上方场景或阶段，体验 95% 确定度闸门</span>
+            <span class="mono">lodestar — session</span>
+          </div>
+        </div>
       </div>
     </div>
-    <div class="phase-row p2">
-      <div class="phase-num">2</div>
-      <div class="phase-body">
-        <h3>出框架并确认 <span class="conf">把握度 ≥ 95%</span></h3>
-        <p>输出完整项目框架——核心功能、页面/模块结构、界面布局、技术约束、验收标准，再附可直接复制的分步提示词。然后暂停，等你一句话确认。</p>
-        <div class="pts"><span>核心功能表</span><span>模块结构</span><span>验收清单</span><span>分步提示词</span><span>暂停等确认</span></div>
+  </section>
+
+  <!-- 3 秒看懂：Lodestar 到底是什么 -->
+  <section class="arch-strip reveal" aria-labelledby="arch-heading">
+    <div class="wrap">
+      <div class="arch-header">
+        <h2 id="arch-heading">Lodestar 到底是什么？</h2>
+        <p>它不直接替你写业务代码，而是站在专业技能前面的调度层，先把目标问清楚再挑工具。</p>
+      </div>
+
+      <div class="arch-flow" aria-label="Lodestar 调度架构">
+        <div class="arch-node">
+          <div class="arch-node-kicker">输入</div>
+          <div class="arch-node-title">一句模糊想法</div>
+        </div>
+        <div class="arch-arrow" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </div>
+        <div class="arch-node is-core">
+          <div class="arch-node-kicker">Lodestar 元技能</div>
+          <div class="arch-node-title">追问至 95% · 出框架暂停 · 安全选技能</div>
+        </div>
+        <div class="arch-arrow" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </div>
+        <div class="arch-node">
+          <div class="arch-node-kicker">执行</div>
+          <div class="arch-node-title">本机 / GitHub 技能</div>
+        </div>
+        <div class="arch-arrow" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </div>
+        <div class="arch-node">
+          <div class="arch-node-kicker">收尾</div>
+          <div class="arch-node-title">验收与问题清单.md</div>
+        </div>
       </div>
     </div>
-    <div class="phase-row p3">
-      <div class="phase-num">3</div>
-      <div class="phase-body">
-        <h3>检索并部署 <span class="conf">确认后</span></h3>
-        <p>先扫你本地全部技能并智能匹配；不够就去 GitHub 搜现成技能，安全审查后部署，自动加载执行，最后验证交付并更新问题清单。</p>
-        <div class="pts"><span>本地优先</span><span>加权匹配分层</span><span>GitHub 安全审查</span><span>自动加载</span><span>验证收尾</span></div>
+  </section>
+
+  <!-- 对比：双栏细线排版，无大卡片 -->
+  <section class="section reveal" aria-labelledby="compare-heading">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-eyebrow">对比</div>
+        <h2 id="compare-heading">问题不是模型不够强，是它太急着动手。</h2>
+        <p>把「想清楚、选对工具、验证交付」从靠人工提醒变成默认执行协议。</p>
+      </div>
+
+      <div class="compare-grid">
+        <div class="compare-col is-before">
+          <div class="compare-title">
+            <span class="compare-marker" aria-hidden="true"></span>
+            <span>没有 Lodestar</span>
+          </div>
+          <ul class="compare-list">
+            <li>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              <span>刚说一句需求就立刻开写，技术栈和边界全靠猜</span>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              <span>做到一半发现范围偏差，只能推倒重写</span>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              <span>忽略本机已安装的技能，每次都在重复造轮子</span>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              <span>对话上下文中断后，前情和坑位得重新讲一遍</span>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              <span>缺少验收清单，「差不多能跑」就当完成</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="compare-col is-after">
+          <div class="compare-title">
+            <span class="compare-marker" aria-hidden="true"></span>
+            <span>使用 Lodestar</span>
+          </div>
+          <ul class="compare-list">
+            <li>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+              <span>按 6 个加权维度追问打分，达标 95% 才允许开工</span>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+              <span>先出完整方案框架，暂停等你确认后再执行</span>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+              <span>本地技能库优先发现，缺口再去 GitHub 检索补齐</span>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+              <span>维护问题清单.md 跨会话追踪，换新对话也能接上</span>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+              <span>逐条对照验收标准自查，不达标立即补做</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fit-strip">
+        <p><strong>适合：</strong>多步骤开发、跨工具协作、希望明显减少 AI 返工与跑偏的开发者。</p>
+        <p><strong>不用：</strong>「改个变量名」「转个 PDF」这类目标完全明确的简单指令，直接做即可，不会啰嗦追问。</p>
       </div>
     </div>
-  </div>
-  <div class="iron">⛔ 铁律：不到 95% 确定度，绝不开始工作</div>
-</div>
-</section>
+  </section>
 
-<section>
-<div class="wrap">
-  <div class="sec-head">
-    <div class="sec-tag">Highlights</div>
-    <h2>为什么值得你 Star</h2>
-  </div>
-  <div class="feat-grid">
-    <div class="feat f1"><div class="ic">🧭</div><h4>确定度是数字</h4><p>6 维加权打分 + 明确 ≥95% 门槛，杜绝“差不多就开干”的敷衍。</p></div>
-    <div class="feat f2"><div class="ic">🔍</div><h4>本地优先发现</h4><p>扫描机器上所有技能库，按名字去重、按匹配打分，分 core/support/backup 三层。</p></div>
-    <div class="feat f3"><div class="ic">🛡️</div><h4>安全审查安装</h4><p>GitHub 技能装前必查 frontmatter、危险命令、路径穿越、体积，支持 --dry-run。</p></div>
-    <div class="feat f4"><div class="ic">🌐</div><h4>零硬编码路径</h4><p>自动探测各平台技能目录，Windows/macOS/Linux 通吃，无需“先改路径”。</p></div>
-    <div class="feat f5"><div class="ic">🪶</div><h4>零强依赖</h4><p>没有 requests 也能用标准库跑，Python 3.8+ 即可，装完就能用。</p></div>
-    <div class="feat f6"><div class="ic">🧠</div><h4>自我积累</h4><p>记录哪些技能在什么任务上成功过，悄悄加权到未来的匹配里，越用越聪明。</p></div>
-  </div>
-</div>
-</section>
+  <!-- 三阶段工作流：左侧粘性导语 + 右侧细线流程 -->
+  <section class="section reveal" id="workflow" aria-labelledby="workflow-heading">
+    <div class="wrap workflow-layout">
+      <div class="workflow-rail">
+        <div class="section-head">
+          <div class="section-eyebrow">工作流</div>
+          <h2 id="workflow-heading">三个阶段，顺序不可颠倒。</h2>
+          <p>把「想清楚再动手」固化为可验证的工程流程，每一步都有明确的进入门槛。</p>
+        </div>
+        <div class="iron-rule">
+          <span>铁律</span>
+          不到 95% 确定度，绝不开始工作。
+        </div>
+      </div>
 
-<section class="plat" id="platforms">
-<div class="wrap">
-  <div class="sec-head">
-    <div class="sec-tag">Compatibility</div>
-    <h2>一套技能，九个平台</h2>
-    <p>路径全部自动探测，只扫描真实存在的目录。支持这两个新平台：Harness、DeepSeek Harness。</p>
-  </div>
-  <div class="plat-grid">
-    <div class="plat-card"><div class="pname">WorkBuddy</div><div class="ppath">~/.workbuddy/skills</div></div>
-    <div class="plat-card"><div class="pname">Claude Code</div><div class="ppath">~/.claude/skills</div></div>
-    <div class="plat-card"><div class="pname">Gemini CLI</div><div class="ppath">~/.gemini/skills</div></div>
-    <div class="plat-card"><div class="pname">Antigravity</div><div class="ppath">~/.gemini/config/skills</div></div>
-    <div class="plat-card"><div class="pname">OpenAI Codex</div><div class="ppath">~/.agents/skills</div></div>
-    <div class="plat-card"><div class="pname">Cursor</div><div class="ppath">~/.cursor/skills</div></div>
-    <div class="plat-card"><div class="pname">OpenCode</div><div class="ppath">~/.config/opencode/skills</div></div>
-    <div class="plat-card"><div class="pname">DeepSeek Harness</div><div class="ppath">~/.dsh/skills</div></div>
-  </div>
-  <div class="universal">
-    <div class="uic">✨</div>
-    <div>
-      <h4>通用标准目录 <code>.agents/skills</code></h4>
-      <p>Codex、Cursor、OpenCode、DeepSeek Harness、Antigravity 都认它。一份技能放到这里就能覆盖大多数平台——这也是 Lodestar 默认推荐的安装位置。</p>
+      <div class="stages">
+        <article class="stage-item">
+          <div class="stage-num tnum">01</div>
+          <div class="stage-body">
+            <div class="stage-head">
+              <h3>需求澄清</h3>
+              <span class="stage-gate tnum">把握度 &lt; 95%</span>
+            </div>
+            <p>先只读扫描项目与历史问题，再每轮最多问 3 个真正改变结果的问题，持续对 6 个加权维度打分。</p>
+            <div class="weights-grid" aria-label="六个确定度加权维度">
+              <div class="weight-row">
+                <div class="weight-meta">
+                  <span class="weight-name">目标产物</span>
+                  <span class="weight-pct tnum">25%</span>
+                </div>
+                <div class="weight-track"><div class="weight-fill" style="width:100%"></div></div>
+              </div>
+              <div class="weight-row">
+                <div class="weight-meta">
+                  <span class="weight-name">内容素材</span>
+                  <span class="weight-pct tnum">20%</span>
+                </div>
+                <div class="weight-track"><div class="weight-fill" style="width:80%"></div></div>
+              </div>
+              <div class="weight-row">
+                <div class="weight-meta">
+                  <span class="weight-name">受众场景</span>
+                  <span class="weight-pct tnum">15%</span>
+                </div>
+                <div class="weight-track"><div class="weight-fill" style="width:60%"></div></div>
+              </div>
+              <div class="weight-row">
+                <div class="weight-meta">
+                  <span class="weight-name">风格约束</span>
+                  <span class="weight-pct tnum">15%</span>
+                </div>
+                <div class="weight-track"><div class="weight-fill" style="width:60%"></div></div>
+              </div>
+              <div class="weight-row">
+                <div class="weight-meta">
+                  <span class="weight-name">验收标准</span>
+                  <span class="weight-pct tnum">15%</span>
+                </div>
+                <div class="weight-track"><div class="weight-fill" style="width:60%"></div></div>
+              </div>
+              <div class="weight-row">
+                <div class="weight-meta">
+                  <span class="weight-name">范围边界</span>
+                  <span class="weight-pct tnum">10%</span>
+                </div>
+                <div class="weight-track"><div class="weight-fill" style="width:40%"></div></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-item">
+          <div class="stage-num tnum">02</div>
+          <div class="stage-body">
+            <div class="stage-head">
+              <h3>出框架并确认</h3>
+              <span class="stage-gate tnum">把握度 &ge; 95%</span>
+            </div>
+            <p>输出完整方案与可直接分步执行的提示词，然后强制暂停，等待用户明确确认后再修改文件或装技能。</p>
+            <div class="stage-items-line" aria-label="方案输出构成">
+              <span>核心功能</span><span class="sep" aria-hidden="true">/</span>
+              <span>模块结构</span><span class="sep" aria-hidden="true">/</span>
+              <span>界面布局</span><span class="sep" aria-hidden="true">/</span>
+              <span>技术约束</span><span class="sep" aria-hidden="true">/</span>
+              <span>验收标准</span><span class="sep" aria-hidden="true">/</span>
+              <span>分步提示词</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage-item">
+          <div class="stage-num tnum">03</div>
+          <div class="stage-body">
+            <div class="stage-head">
+              <h3>检索并部署</h3>
+              <span class="stage-gate">确认后执行</span>
+            </div>
+            <p>优先扫描本机已安装的技能库；本地覆盖不足时再去 GitHub 检索现成技能，经安全审查后部署执行并更新问题清单。</p>
+            <div class="pipeline" aria-label="执行链路">
+              <span>本地技能优先</span>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+              <span>GitHub 搜索</span>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+              <span>安全审查</span>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+              <span>部署验证</span>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+              <span class="step-end">更新问题清单.md</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 核心设计：双栏细线索引 -->
+  <section class="section reveal" aria-labelledby="specs-heading">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-eyebrow">机制</div>
+        <h2 id="specs-heading">去掉花哨包装，留下真正可靠的工程细节。</h2>
+      </div>
+
+      <div class="specs-grid">
+        <div class="spec-item">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 19h16"/>
+            <path d="M7 16V9"/>
+            <path d="M12 16V5"/>
+            <path d="M17 16v-4"/>
+          </svg>
+          <div>
+            <h3>6 维确定度打分</h3>
+            <p>用清晰的加权总分替代主观判断，明确 95% 达标门槛，减少模糊需求带来的返工。</p>
+          </div>
+        </div>
+
+        <div class="spec-item">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="M20 20l-3.5-3.5"/>
+          </svg>
+          <div>
+            <h3>本地优先发现</h3>
+            <p>先扫描本机技能库，按名称自动去重并加权匹配，优先复用已有能力。</p>
+          </div>
+        </div>
+
+        <div class="spec-item">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3Z"/>
+            <path d="M9.5 12l1.8 1.8L15 10"/>
+          </svg>
+          <div>
+            <h3>GitHub 装前安全审查</h3>
+            <p>下载前检查 frontmatter、危险命令、路径穿越与文件体积，支持 <code>--dry-run</code> 预检。</p>
+          </div>
+        </div>
+
+        <div class="spec-item">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M3 12h18"/>
+            <path d="M12 3a13.5 13.5 0 0 1 0 18"/>
+            <path d="M12 3a13.5 13.5 0 0 0 0 18"/>
+          </svg>
+          <div>
+            <h3>零硬编码路径</h3>
+            <p>自动探测当前系统的真实技能目录，跨 Windows、macOS 与 Linux 直接运行。</p>
+          </div>
+        </div>
+
+        <div class="spec-item">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 7l-5 5 5 5"/>
+            <path d="M16 7l5 5-5 5"/>
+            <path d="M13.5 4l-3 16"/>
+          </svg>
+          <div>
+            <h3>无 requests 也能跑</h3>
+            <p>内置 Python 标准库兜底，不强制安装额外依赖包，克隆仓库即可执行脚本。</p>
+          </div>
+        </div>
+
+        <div class="spec-item">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h16"/>
+            <path d="M4 12h10"/>
+            <path d="M4 17h7"/>
+            <path d="M16 14l2 2 4-4"/>
+          </svg>
+          <div>
+            <h3>成功记忆自我积累</h3>
+            <p>记录每次有效的技能组合并回流到后续匹配权重中，越用越贴合你的习惯。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 平台矩阵：9 平台 3x3 细线网格 -->
+  <section class="section reveal" id="platforms" aria-labelledby="platforms-heading">
+    <div class="wrap">
+      <div class="section-head-split">
+        <div class="section-head">
+          <div class="section-eyebrow">兼容性</div>
+          <h2 id="platforms-heading">一套技能，覆盖九个平台。</h2>
+        </div>
+        <p class="section-aside">所有路径均为自动探测，仅列出真实存在的用户级目录。</p>
+      </div>
+
+      <div class="platform-matrix" role="list" aria-label="支持的 9 个平台与路径">
+        <div class="platform-cell" role="listitem">
+          <div class="platform-top">
+            <span class="platform-name">WorkBuddy</span>
+          </div>
+          <div class="platform-path">~/.workbuddy/skills</div>
+        </div>
+
+        <div class="platform-cell" role="listitem">
+          <div class="platform-top">
+            <span class="platform-name">Claude Code</span>
+          </div>
+          <div class="platform-path">~/.claude/skills</div>
+        </div>
+
+        <div class="platform-cell" role="listitem">
+          <div class="platform-top">
+            <span class="platform-name">Gemini CLI</span>
+          </div>
+          <div class="platform-path">~/.gemini/skills</div>
+        </div>
+
+        <div class="platform-cell" role="listitem">
+          <div class="platform-top">
+            <span class="platform-name">Antigravity</span>
+          </div>
+          <div class="platform-path">~/.gemini/config/skills</div>
+        </div>
+
+        <div class="platform-cell" role="listitem">
+          <div class="platform-top">
+            <span class="platform-name">OpenAI Codex</span>
+          </div>
+          <div class="platform-path">~/.agents/skills</div>
+        </div>
+
+        <div class="platform-cell" role="listitem">
+          <div class="platform-top">
+            <span class="platform-name">Cursor</span>
+          </div>
+          <div class="platform-path">~/.cursor/skills</div>
+        </div>
+
+        <div class="platform-cell" role="listitem">
+          <div class="platform-top">
+            <span class="platform-name">OpenCode</span>
+          </div>
+          <div class="platform-path">~/.config/opencode/skills</div>
+        </div>
+
+        <div class="platform-cell" role="listitem">
+          <div class="platform-top">
+            <span class="platform-name">DeepSeek Harness</span>
+          </div>
+          <div class="platform-path">~/.dsh/skills</div>
+        </div>
+
+        <div class="platform-cell" role="listitem">
+          <div class="platform-top">
+            <span class="platform-name">通用标准</span>
+            <span class="platform-badge">推荐</span>
+          </div>
+          <div class="platform-path">~/.agents/skills</div>
+        </div>
+      </div>
+
+      <div class="universal-note">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 10.5v5.5"/>
+          <circle cx="12" cy="7.5" r="0.6" fill="currentColor" stroke="none"/>
+        </svg>
+        <p><strong>关键洞察：</strong><code>.agents/skills</code> 是跨客户端通用标准，Codex、Cursor、OpenCode、DeepSeek Harness 与 Antigravity 都认这个目录，装一份即可覆盖大多数平台。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 安装区：3 个 Tab + 一键复制 -->
+  <section class="section reveal" id="install" aria-labelledby="install-heading">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-eyebrow">安装</div>
+        <h2 id="install-heading">三步装好，无需改路径。</h2>
+        <p>选择安装方式，命令支持一键复制。</p>
+      </div>
+
+      <div class="install-shell">
+        <div class="tab-bar">
+          <div class="tabs" role="tablist" aria-label="安装方式">
+            <button type="button" class="tab" role="tab" id="tab-auto" aria-controls="panel-auto" aria-selected="true">自动安装</button>
+            <button type="button" class="tab" role="tab" id="tab-agent" aria-controls="panel-agent" aria-selected="false">交给 Agent</button>
+            <button type="button" class="tab" role="tab" id="tab-copy" aria-controls="panel-copy" aria-selected="false">复制命令</button>
+          </div>
+        </div>
+
+        <div class="tab-panel active" role="tabpanel" id="panel-auto" aria-labelledby="tab-auto">
+          <div class="panel-header">
+            <span class="panel-caption">克隆仓库并运行自动探测脚本</span>
+            <button type="button" class="copy-btn" data-copy-target="code-auto" aria-label="复制自动安装命令">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span>复制</span>
+            </button>
+          </div>
+          <pre class="code-block" id="code-auto">git clone https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator.git
+cd lodestar-task-orchestrator
+<span class="code-key">bash install.sh</span>          <span class="code-cmt"># macOS / Linux / Git Bash</span>
+<span class="code-key">.\install.ps1</span>            <span class="code-cmt"># Windows PowerShell</span></pre>
+        </div>
+
+        <div class="tab-panel" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent">
+          <div class="panel-header">
+            <span class="panel-caption">把以下指令直接发给你的 AI Agent</span>
+            <button type="button" class="copy-btn" data-copy-target="code-agent" aria-label="复制交给 Agent 的指令">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span>复制</span>
+            </button>
+          </div>
+          <pre class="code-block" id="code-agent">请克隆 https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator
+阅读仓库根目录的 <span class="code-key">AGENT_SETUP.md</span>，按步骤完成安装：
+1. 运行 <span class="code-key">python scripts/skill_paths.py --install-targets</span> 探测路径
+2. 选择当前平台对应的用户级目录并复制 Lodestar
+3. 运行验证命令，确认通过后告诉我安装路径</pre>
+        </div>
+
+        <div class="tab-panel" role="tabpanel" id="panel-copy" aria-labelledby="tab-copy">
+          <div class="panel-header">
+            <span class="panel-caption">macOS / Linux / Git Bash 与 Windows 完整命令</span>
+            <button type="button" class="copy-btn" data-copy-target="code-copy" aria-label="复制完整安装命令">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span>复制</span>
+            </button>
+          </div>
+          <pre class="code-block" id="code-copy"><span class="code-cmt"># 1. 克隆并进入目录</span>
+git clone https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator.git
+cd lodestar-task-orchestrator
+
+<span class="code-cmt"># 2. 按系统运行安装脚本</span>
+bash install.sh          <span class="code-cmt"># macOS / Linux / Git Bash</span>
+.\install.ps1            <span class="code-cmt"># Windows PowerShell</span>
+
+<span class="code-cmt"># 3. 安装后自检</span>
+<span class="code-key">python scripts/scan_skills.py --health .</span></pre>
+        </div>
+      </div>
+
+      <div class="install-verify">
+        <span>安装后自检：</span>
+        <code>python scripts/scan_skills.py --health .</code>
+        <button type="button" class="copy-btn" data-copy="python scripts/scan_skills.py --health ." aria-label="复制自检命令">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="9" y="9" width="11" height="11" rx="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          <span>复制</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 排版与视觉系统：融合 Apple 与 Google 原生字体优势，零外部请求 -->
+  <section class="section reveal" id="design-system" aria-labelledby="type-heading">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-eyebrow">排版系统</div>
+        <h2 id="type-heading">融合 Apple 与 Google 字体优势，零外部加载。</h2>
+        <p>本页不引入任何外部字体文件，而是按「展示标题 / 正文界面 / 等宽数据」分工编排系统原生字体栈，让首屏秒开的同时保留工程级清晰度。</p>
+      </div>
+
+      <div class="type-grid">
+        <div class="type-col">
+          <div class="type-specimen is-display">Aa 北极星</div>
+          <div class="type-role">展示标题（Display）</div>
+          <div class="type-stack">SF Pro Display · Google Sans · PingFang SC · Noto Sans SC</div>
+          <p class="type-desc">负责首屏与章节标题。结合 Apple 的紧致光学字距（-0.03em）和 Google 开放清晰的字腔比例，让中英文大标题在桌面与手机都稳重抓人。</p>
+        </div>
+
+        <div class="type-col">
+          <div class="type-specimen is-body">清晰可读，不抢戏。</div>
+          <div class="type-role">正文与界面（UI &amp; Body）</div>
+          <div class="type-stack">SF Pro Text · Roboto · PingFang SC · Noto Sans SC</div>
+          <p class="type-desc">负责说明文案、列表与导航。用 Apple 的细腻笔画与 Google 的高辨识小字号基线优化中英混排，配合 1.68 行高减轻阅读疲劳。</p>
+        </div>
+
+        <div class="type-col">
+          <div class="type-specimen is-mono tnum">95% ~/.agents/</div>
+          <div class="type-role">等宽与数据（Mono &amp; Data）</div>
+          <div class="type-stack">SF Mono · Google Sans Mono · Roboto Mono · tabular-nums</div>
+          <p class="type-desc">负责终端演示、6 维权重百分比与安装命令。等宽字形配合等宽数字对齐，信息扫读一目了然，不因数字跳动导致布局抖动。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 结尾 CTA -->
+  <section class="section reveal" aria-label="支持项目">
+    <div class="wrap cta-row">
+      <div class="cta-copy">
+        <h2>让每一次协作都从清晰的共识开始。</h2>
+        <p>如果它帮你省下过反复纠正 AI 的时间，点个 Star 就是最好的支持。</p>
+      </div>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator" target="_blank" rel="noopener">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <polygon points="12 2.5 14.9 8.6 21.6 9.5 16.7 14.1 17.9 20.8 12 17.6 6.1 20.8 7.3 14.1 2.4 9.5 9.1 8.6 12 2.5"/>
+          </svg>
+          <span>Star on GitHub</span>
+        </a>
+        <button type="button" class="btn btn-secondary copy-btn" data-copy="https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator" aria-label="复制 GitHub 仓库链接">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="9" y="9" width="11" height="11" rx="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          <span>复制仓库链接</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>Lodestar · 需求澄清与技能编排引擎 · MIT License</div>
+    <div class="footer-links">
+      <a href="https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator" target="_blank" rel="noopener">GitHub 仓库</a>
+      <a href="https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator" target="_blank" rel="noopener">si21sio74kei-cmyk</a>
     </div>
   </div>
-</div>
-</section>
-
-<section id="install">
-<div class="wrap">
-  <div class="sec-head">
-    <div class="sec-tag">Quick start</div>
-    <h2>三步装好，无需改路径</h2>
-    <p>点一下标签，复制对应平台的命令。</p>
-  </div>
-  <div class="install-box">
-    <div class="tabs">
-      <div class="tab active" data-tab="auto">自动安装</div>
-      <div class="tab" data-tab="manual">手动复制</div>
-      <div class="tab" data-tab="agent">交给 Agent</div>
-    </div>
-    <div class="code-pane active" id="auto">
-      <div class="lbl"># 一行命令，自动探测技能库并安装（macOS / Linux / Git Bash）</div>
-      <pre><span class="cmd">git clone</span> https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator.git
-<span class="cmd">cd</span> lodestar-task-orchestrator
-<span class="cmd">bash</span> install.sh           <span class="cmt"># 用户级（推荐）</span>
-<span class="cmt"># bash install.sh --project   # 项目级，装到 .agents/skills</span>
-<span class="cmt"># bash install.sh --dry-run    # 只看会装到哪，不写入</span></pre>
-    </div>
-    <div class="code-pane" id="manual">
-      <div class="lbl"># Windows PowerShell：自动探测 + 安装</div>
-      <pre><span class="cmd">git clone</span> https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator.git
-<span class="cmd">cd</span> lodestar-task-orchestrator
-<span class="cmd">.\install.ps1</span>              <span class="cmt"># 用户级</span>
-<span class="cmt"># .\install.ps1 -Project       # 项目级</span>
-<span class="cmt"># .\install.ps1 -DryRun        # 只看不装</span></pre>
-    </div>
-    <div class="code-pane" id="agent">
-      <div class="lbl"># 把仓库链接丢给你的 Agent，让它读 AGENT_SETUP.md 自己装</div>
-      <pre>请克隆 https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator
-阅读仓库根目录的 <span class="cmd">AGENT_SETUP.md</span>，按里面的步骤：
-1. 运行 <span class="cmd">python scripts/skill_paths.py --install-targets</span> 探测路径
-2. 根据我使用的平台选正确目录，把 Lodestar 复制进去
-3. 运行三个验证命令，通过后告诉我装到哪了、怎么用</pre>
-    </div>
-  </div>
-  <p class="verify">安装后自检：<code>python scripts/scan_skills.py --health .</code> · 探索更多命令见仓库 README</p>
-
-  <div class="agent">
-    <h4>给准备把仓库丢给 Agent 的你</h4>
-    <p>如果让 Agent 自己部署，它会先读 <code>AGENT_SETUP.md</code>，里面写清了每个平台的用户级/项目级路径、检测命令和验证步骤——它不会瞎猜你的电脑路径。你只需告诉它你用哪个平台。</p>
-  </div>
-</div>
-</section>
-
-<section class="cta" id="repo">
-<div class="wrap">
-  <h2>让 AI 先问清楚，再动手</h2>
-  <p>如果 Lodestar 帮你省下过一小时反复纠正 AI 的时间，点个 Star 就是最好的支持。</p>
-  <a class="btn btn-primary" href="https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator" target="_blank">
-    <svg viewBox="0 0 16 16"><path d="M8 .5a7.5 7.5 0 0 0-2.37 14.62c.37.07.5-.16.5-.35v-1.36c-2.04.44-2.47-.87-2.47-.87-.33-.85-.81-1.08-.81-1.08-.67-.46.05-.45.05-.45.74.05 1.13.76 1.13.76.66 1.12 1.72.8 2.14.61.07-.48.26-.8.47-.99-1.63-.19-3.35-.82-3.35-3.62 0-.8.29-1.45.76-1.96-.08-.19-.33-.93.07-1.94 0 0 .62-.2 2.03.76a7 7 0 0 1 3.7 0c1.41-.96 2.03-.76 2.03-.76.4 1.01.15 1.75.07 1.94.47.51.76 1.16.76 1.96 0 2.81-1.72 3.43-3.36 3.61.27.23.5.68.5 1.37v2.03c0 .19.13.42.5.35A7.5 7.5 0 0 0 8 .5Z"/></svg>
-    ⭐ Star on GitHub
-  </a>
-</div>
-</section>
-
-<footer>
-<div class="wrap">
-  Lodestar · MIT License · 由 <a href="https://github.com/si21sio74kei-cmyk" target="_blank">si21sio74kei-cmyk</a> 开源 · 
-  <a href="https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator" target="_blank">GitHub</a>
-</div>
 </footer>
 
+<div class="sr-only" aria-live="polite" id="copy-status"></div>
+
 <script>
-document.querySelectorAll('.tab').forEach(function(t){
-  t.addEventListener('click',function(){
-    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});
-    document.querySelectorAll('.code-pane').forEach(function(x){x.classList.remove('active')});
-    t.classList.add('active');
-    document.getElementById(t.dataset.tab).classList.add('active');
+(function () {
+  var ICON_COPY = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  var ICON_CHECK = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+  var statusEl = document.getElementById('copy-status');
+
+  /* Scroll progress hairline */
+  var progressBar = document.getElementById('scroll-progress');
+  var ticking = false;
+  function updateProgress() {
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - doc.clientHeight;
+    var ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    if (progressBar) {
+      progressBar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+    }
+    ticking = false;
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) {
+      ticking = true;
+      window.requestAnimationFrame(updateProgress);
+    }
+  }, { passive: true });
+  updateProgress();
+
+  /* Interactive Hero Terminal Scenarios */
+  var SCENARIOS = {
+    campus: {
+      prompt: '用 Lodestar 帮我做一个校园报名系统',
+      stages: [
+        {
+          score: 68,
+          pass: false,
+          status: '闸门锁定 · 未达 95% 确定度',
+          head: '[阶段 1] 需求澄清',
+          tag: '确定度 68%',
+          note: '已只读扫描项目与问题清单.md，本轮仅追问 3 个关键缺口：',
+          lines: [
+            '报名对象与登录方式（校内学号 / 邮箱 / 免登录表单）？',
+            '是否需要名额上限、候补审批或导出 Excel？',
+            '目标部署环境与技术栈偏好？'
+          ],
+          foot: '未达 95% 门槛，禁止修改文件或直接开写代码。'
+        },
+        {
+          score: 96,
+          pass: true,
+          status: '闸门放行 · 等待确认后执行',
+          head: '[阶段 2] 出框架并确认',
+          tag: '确定度 96%',
+          note: '6 维加权打分达标，已输出可执行方案并暂停：',
+          lines: [
+            '核心功能：活动列表 / 报名校验 / 名额锁定 / CSV 导出',
+            '模块结构：前端表单页 + API 路由 + SQLite 持久化',
+            '验收标准：并发超额拦截、移动端无横向滚动、必填校验'
+          ],
+          foot: '回复「开始」后才进入阶段 3 检索技能并写入代码。'
+        },
+        {
+          score: 100,
+          pass: true,
+          status: '已确认 · 完成检索与部署验证',
+          head: '[阶段 3] 检索并部署',
+          tag: '已执行验证',
+          note: '按本地优先顺序完成匹配与交付收尾：',
+          lines: [
+            '本地技能命中：frontend-design（core）、ui-polish（support）',
+            '缺失项检索 GitHub → 安全审查通过后部署（支持 --dry-run）',
+            '逐条完成验收清单核对，已更新问题清单.md'
+          ],
+          foot: '本轮有效技能组合已记录到成功记忆，后续自动加权。'
+        }
+      ]
+    },
+    report: {
+      prompt: '用 Lodestar 帮我写个自动化数据周报脚本',
+      stages: [
+        {
+          score: 62,
+          pass: false,
+          status: '闸门锁定 · 未达 95% 确定度',
+          head: '[阶段 1] 需求澄清',
+          tag: '确定度 62%',
+          note: '已只读检查目录内 CSV 与脚本结构，追问 3 个核心问题：',
+          lines: [
+            '数据源是本地 CSV/Excel，还是数据库或 API 接口？',
+            '输出格式偏好 Markdown、PDF 还是直接邮件摘要？',
+            '是否需要定时运行以及异常重试告警？'
+          ],
+          foot: '未达 95% 门槛，不盲选依赖包或硬编码文件路径。'
+        },
+        {
+          score: 97,
+          pass: true,
+          status: '闸门放行 · 等待确认后执行',
+          head: '[阶段 2] 出框架并确认',
+          tag: '确定度 97%',
+          note: '信息已收敛，输出精简方案并附分步执行提示词：',
+          lines: [
+            '核心流程：读取上周数据 → 指标汇总 → 环比异常标记',
+            '依赖约束：仅用 Python 标准库 + 可选导出模板',
+            '验收标准：空文件不崩溃、中文列名兼容、零路径写死'
+          ],
+          foot: '等待用户确认方案后开始生成脚本与测试样例。'
+        },
+        {
+          score: 100,
+          pass: true,
+          status: '已确认 · 完成检索与部署验证',
+          head: '[阶段 3] 检索并部署',
+          tag: '已执行验证',
+          note: '已加载对应技能并完成样例数据实跑验证：',
+          lines: [
+            '本地匹配：python-error-handling（core）',
+            '自动完成空值与编码边界检查，测试通过',
+            '清理临时日志并同步状态到问题清单.md'
+          ],
+          foot: '已附一条 self-check 命令方便每周复用验证。'
+        }
+      ]
+    },
+    site: {
+      prompt: '用 Lodestar 帮我重构开源项目官网',
+      stages: [
+        {
+          score: 71,
+          pass: false,
+          status: '闸门锁定 · 未达 95% 确定度',
+          head: '[阶段 1] 需求澄清',
+          tag: '确定度 71%',
+          note: '已只读分析现有 index.html 与仓库 README：',
+          lines: [
+            '核心转化目标是获 GitHub Star、文档阅读还是下载？',
+            '是否允许外部 CDN / 字体，还是要求单文件零依赖？',
+            '需要保留哪些统计脚本、真实数据与平台列表？'
+          ],
+          foot: '未达 95% 门槛，禁止直接覆盖现有官网文件。'
+        },
+        {
+          score: 98,
+          pass: true,
+          status: '闸门放行 · 等待确认后执行',
+          head: '[阶段 2] 出框架并确认',
+          tag: '确定度 98%',
+          note: '确认硬约束与反例禁区，输出重构框架：',
+          lines: [
+            '风格定调：深底单强调色、系统原生字体栈、内联 SVG',
+            '页面结构：非对称首屏 / 对比 / 三阶段 / 9 平台 / 安装区',
+            '验收标准：1440 与 390 无溢出、对比度 >= 4.5:1、零 emoji'
+          ],
+          foot: '等待确认后仅修改指定 index.html，不擅自部署。'
+        },
+        {
+          score: 100,
+          pass: true,
+          status: '已确认 · 完成检索与部署验证',
+          head: '[阶段 3] 检索并部署',
+          tag: '已执行验证',
+          note: '自动调度设计类技能并完成全量自检：',
+          lines: [
+            '匹配技能：frontend-design、minimalist-ui、ui-polish',
+            '静态核验：analytics 原样保留、所有链接与 Tab 可用',
+            'git status 确认仅改动 docs/site/index.html'
+          ],
+          foot: '交付路径、改动摘要与剩余验证项已整理完毕。'
+        }
+      ]
+    }
+  };
+
+  var activePreset = 'campus';
+  var activeStage = 0;
+
+  var presetBtns = Array.prototype.slice.call(document.querySelectorAll('.preset-btn'));
+  var stageBtns = Array.prototype.slice.call(document.querySelectorAll('.stage-tab'));
+  var gateStatus = document.getElementById('gate-status');
+  var gateScore = document.getElementById('gate-score');
+  var gateFill = document.getElementById('gate-fill');
+  var termBody = document.getElementById('terminal-body');
+  var heroPromptText = document.getElementById('hero-prompt-text');
+  var heroPromptCopy = document.getElementById('hero-prompt-copy');
+  var termCopyBtn = document.getElementById('term-copy-btn');
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function renderTerminal() {
+    var scenario = SCENARIOS[activePreset];
+    var s = scenario.stages[activeStage];
+    if (!scenario || !s) return;
+
+    presetBtns.forEach(function (btn) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-preset') === activePreset ? 'true' : 'false');
+    });
+    stageBtns.forEach(function (btn) {
+      var isSel = Number(btn.getAttribute('data-stage')) === activeStage;
+      btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
+      btn.setAttribute('tabindex', isSel ? '0' : '-1');
+    });
+
+    if (heroPromptText) heroPromptText.textContent = scenario.prompt;
+    if (heroPromptCopy) heroPromptCopy.setAttribute('data-copy', scenario.prompt);
+    if (termCopyBtn) termCopyBtn.setAttribute('data-copy', scenario.prompt);
+
+    if (gateStatus) {
+      gateStatus.textContent = s.status;
+      gateStatus.classList.toggle('is-pass', s.pass);
+    }
+    if (gateScore) {
+      gateScore.textContent = s.score + '% / 95%';
+    }
+    if (gateFill) {
+      gateFill.style.transform = 'scaleX(' + (s.score / 100).toFixed(2) + ')';
+      gateFill.classList.toggle('is-blocked', !s.pass);
+    }
+
+    var linesHtml = s.lines.map(function (line) {
+      return '<div class="t-line' + (s.pass ? '' : ' is-plain') + '">' + escapeHtml(line) + '</div>';
+    }).join('');
+
+    termBody.innerHTML =
+      '<div class="t-cmd"><span class="t-prompt">&gt;</span>' + escapeHtml(scenario.prompt) + '</div>' +
+      '<div class="t-head"><span>' + escapeHtml(s.head) + '</span><span class="t-tag tnum">' + escapeHtml(s.tag) + '</span></div>' +
+      '<div class="t-note">' + escapeHtml(s.note) + '</div>' +
+      linesHtml +
+      '<div class="t-foot">' + escapeHtml(s.foot) + '</div>';
+  }
+
+  presetBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      activePreset = btn.getAttribute('data-preset');
+      renderTerminal();
+    });
   });
-});
+
+  stageBtns.forEach(function (btn, index) {
+    btn.addEventListener('click', function () {
+      activeStage = Number(btn.getAttribute('data-stage'));
+      renderTerminal();
+    });
+    btn.addEventListener('keydown', function (e) {
+      var next = index;
+      if (e.key === 'ArrowRight') next = (index + 1) % stageBtns.length;
+      else if (e.key === 'ArrowLeft') next = (index - 1 + stageBtns.length) % stageBtns.length;
+      else return;
+      e.preventDefault();
+      activeStage = next;
+      renderTerminal();
+      stageBtns[next].focus();
+    });
+  });
+
+  /* Install Tabs */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.install-shell [role="tab"]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.install-shell [role="tabpanel"]'));
+
+  function activateTab(targetTab) {
+    tabs.forEach(function (tab) {
+      var selected = tab === targetTab;
+      tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+      tab.setAttribute('tabindex', selected ? '0' : '-1');
+    });
+    panels.forEach(function (panel) {
+      panel.classList.toggle('active', panel.id === targetTab.getAttribute('aria-controls'));
+    });
+  }
+
+  tabs.forEach(function (tab, index) {
+    tab.setAttribute('tabindex', index === 0 ? '0' : '-1');
+    tab.addEventListener('click', function () {
+      activateTab(tab);
+    });
+    tab.addEventListener('keydown', function (e) {
+      var nextIndex = index;
+      if (e.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') nextIndex = 0;
+      else if (e.key === 'End') nextIndex = tabs.length - 1;
+      else return;
+      e.preventDefault();
+      activateTab(tabs[nextIndex]);
+      tabs[nextIndex].focus();
+    });
+  });
+
+  /* Copy to clipboard */
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+    } finally {
+      document.body.removeChild(ta);
+    }
+  }
+
+  function showCopied(btn) {
+    var labelEl = btn.querySelector('span');
+    if (!btn._origLabel && labelEl) btn._origLabel = labelEl.textContent;
+    if (btn._copyTimer) clearTimeout(btn._copyTimer);
+    btn.classList.add('copied');
+    btn.innerHTML = ICON_CHECK + '<span>已复制</span>';
+    if (statusEl) statusEl.textContent = '已复制到剪贴板';
+    btn._copyTimer = setTimeout(function () {
+      btn.classList.remove('copied');
+      btn.innerHTML = ICON_COPY + '<span>' + escapeHtml(btn._origLabel || '复制') + '</span>';
+      if (statusEl) statusEl.textContent = '';
+    }, 1800);
+  }
+
+  document.querySelectorAll('.copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy');
+      if (!text) {
+        var targetId = btn.getAttribute('data-copy-target');
+        var el = targetId ? document.getElementById(targetId) : null;
+        if (!el) return;
+        text = el.textContent.trim();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          showCopied(btn);
+        }).catch(function () {
+          fallbackCopy(text);
+          showCopied(btn);
+        });
+      } else {
+        fallbackCopy(text);
+        showCopied(btn);
+      }
+    });
+  });
+
+  /* Restrained Scroll Reveal */
+  var reveals = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window && reveals.length) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -32px 0px' });
+
+    reveals.forEach(function (el) {
+      io.observe(el);
+    });
+  } else {
+    reveals.forEach(function (el) {
+      el.classList.add('is-visible');
+    });
+  }
+})();
 </script>
 </body>
 </html>

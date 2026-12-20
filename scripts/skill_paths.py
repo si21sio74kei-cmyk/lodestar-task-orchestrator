@@ -183,7 +183,7 @@ def is_junction(path: str | Path) -> bool:
 
 
 def describe() -> dict:
-    """输出当前探测结果，便于 --doctor 自检。"""
+    """输出当前探测结果，便于环境自检。"""
     return {
         "home": str(HOME),
         "skill_dir": str(SKILL_DIR),

@@ -1,25 +1,25 @@
 # Contributing to Lodestar
 
-Thanks for helping make agents clarifying-before-coding the default. 🎯
+Thanks for helping make "clarify before coding" the default workflow for AI agents.
 
 ## Ground rules
 
-- **Be specific, show evidence.** "Support Agent X" should name the real skill directory and how you verified detection.
-- **No hardcoded paths.** Every path must come from `scripts/skill_paths.py` detection or an env var. This is the project's core promise.
-- **Skills are instructions for LLMs, not docs for humans.** Keep `SKILL.md` decision-focused; push detail into scripts/references.
-- **Description says *when*, not *what*.** The frontmatter `description` is the routing signal. Include concrete trigger keywords.
+- **Be specific and show evidence.** When adding support for an agent, include its real skill directory and how you verified detection.
+- **No hardcoded user paths.** Every path should come from `scripts/skill_paths.py` detection or an environment variable.
+- **Remember who reads `SKILL.md`.** Agents execute it, so keep decision rules crisp and push heavy logic into scripts.
+- **Write trigger-focused descriptions.** The frontmatter `description` tells an agent *when* to load a skill, not just what it is.
 
-## Easy ways to contribute
+## Ways to contribute
 
-| Type | How |
+| Type | What to include |
 |---|---|
-| 🐛 Bug report | Open an issue with: agent + OS, `python scripts/skill_paths.py` output, what you expected vs got |
-| 🧩 New agent support | Add a candidate path to `USER_SKILL_CANDIDATES` / `PROJECT_SKILL_CANDIDATES` in `skill_paths.py`, add a test, update the README table |
-| 🔍 Better matching | Tune `SIGNAL_RULES` / `DOMAIN_TERMS` / `SYNONYM_GROUPS` in `scan_skills.py`, include before/after match results |
-| 🌍 Translation | Add `README.<lang>.md`, link it from the README header |
-| 📝 Docs | Clearer quick-start, real walkthroughs, screenshots |
+| Bug report | Your agent and OS, the output of `python scripts/skill_paths.py`, and expected vs. actual behavior |
+| New agent support | Candidate paths in `USER_SKILL_CANDIDATES` / `PROJECT_SKILL_CANDIDATES` inside `skill_paths.py`, plus README table updates |
+| Matching tweaks | Edits to `SIGNAL_RULES`, `DOMAIN_TERMS`, or `SYNONYM_GROUPS` in `scan_skills.py`, with before/after match results |
+| Translations | A new `README.<lang>.md` linked from the README header |
+| Docs and examples | Clearer setup notes, real prompts, or walkthrough screenshots |
 
-## Dev setup
+## Local setup
 
 ```bash
 git clone <your-fork>
@@ -29,18 +29,18 @@ python scripts/skill_paths.py
 python scripts/scan_skills.py --json
 ```
 
-No third-party packages required. `requests` is optional (stdlib fallback kicks in).
+No third-party packages are required; `requests` is optional and falls back to Python's standard library.
 
 ## Pull request checklist
 
-- [ ] Scripts compile: `python -m py_compile scripts/*.py`
-- [ ] Skill self-check passes: `python scripts/skill_paths.py`
-- [ ] No absolute user paths, usernames, or private project names committed
-- [ ] README / CHANGELOG updated if behavior changed
-- [ ] Tests (if any) pass
+- [ ] Scripts compile with `python -m py_compile scripts/*.py`
+- [ ] Path check passes with `python scripts/skill_paths.py`
+- [ ] No absolute personal paths, usernames, or private project names committed
+- [ ] `README.md` / `README.zh-CN.md` / `CHANGELOG.md` updated if behavior changed
+- [ ] Relevant tests (if any) pass
 
 ## Code of conduct
 
-Be respectful and constructive. Assume good intent. Critique ideas, not people.
+Keep feedback respectful and concrete. Focus on ideas and code rather than people.
 
-By contributing you agree your work is licensed under [MIT](LICENSE).
+By contributing, you agree that your work is licensed under [MIT](LICENSE).

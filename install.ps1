@@ -1,4 +1,4 @@
-# Lodestar installer — Windows PowerShell
+﻿# Lodestar installer — Windows PowerShell
 # Copies this skill into the detected skills directory, refuses to clobber edits,
 # strips __pycache__, then verifies.
 param(
@@ -43,11 +43,26 @@ if (Test-Path $TargetDir) {
 
 New-Item -ItemType Directory -Force -Path $Dest | Out-Null
 Copy-Item -Recurse -Force $Src $TargetDir
+$GitDir = Join-Path $TargetDir ".git"
+if (Test-Path $GitDir) { Remove-Item -Recurse -Force $GitDir }
+$BakDir = "$TargetDir.bak"
+foreach ($memFile in @("success_memory.json", "success_memory.local.json")) {
+    $oldMem = Join-Path $BakDir "data\$memFile"
+    if (Test-Path $oldMem) {
+        $raw = (Get-Content -Raw -Path $oldMem -ErrorAction SilentlyContinue)
+        if ($null -ne $raw -and $raw.Trim() -ne "" -and $raw.Trim() -ne "[]") {
+            $newDataDir = Join-Path $TargetDir "data"
+            New-Item -ItemType Directory -Force -Path $newDataDir | Out-Null
+            Copy-Item -Force $oldMem (Join-Path $newDataDir $memFile)
+            Write-Host "[*] Preserved data/$memFile from backup"
+        }
+    }
+}
 $Name | Out-File -FilePath (Join-Path $TargetDir ".lodestar-installed") -Encoding utf8
 Get-ChildItem -Recurse -Directory -Filter __pycache__ $TargetDir | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host "[*] Verifying..."
 python -m py_compile (Join-Path $TargetDir "scripts\*.py")
-Write-Host "[✓] Installed to $TargetDir"
-Write-Host "    Verify: python $TargetDir\scripts\scan_skills.py --health $TargetDir"
-Write-Host "    Use: @$Name  or say '用 Lodestar 帮我做…'"
+Write-Host "[OK] Installed to $TargetDir"
+Write-Host "     Verify: python $TargetDir\scripts\scan_skills.py --health $TargetDir"
+Write-Host "     Use: @$Name  or say '用 Lodestar 帮我做…'"

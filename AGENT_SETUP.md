@@ -1,10 +1,6 @@
 # Installing Lodestar — for AI Agents
 
-> **You are an AI Agent.** A human handed you this repo and wants Lodestar installed.
-> This file tells you exactly where to put it and how to verify. Do not guess paths —
-> follow the detection step. Paths below are **relative to the user's home (`~`)**,
-> which works on Windows, macOS and Linux. Never ask the human for their absolute path:
-> resolve `~` yourself.
+> **For AI Agents:** The user wants Lodestar installed. Follow the detection step below instead of guessing paths. All paths are relative to `~` (works on Windows, macOS, and Linux). Resolve `~` yourself rather than asking the user for an absolute path.
 
 ## 0. Understand the goal
 
@@ -46,10 +42,7 @@ It prints:
 | **DeepSeek Harness** | `~/.dsh/skills/` | `<project>/.dsh/skills/` | Also reads `.agents/skills`; rank 400/500 |
 | **Universal (most clients)** | `~/.agents/skills/` | `<project>/.agents/skills/` | One copy covers Codex/Cursor/OpenCode/DSH/Antigravity |
 
-> **Key fact:** `.agents/skills/` is the closest thing to a universal standard. One copy
-> there is discovered by Codex, Cursor, OpenCode, DSH and Antigravity. Claude Code and
-> WorkBuddy need their own folders. If unsure, install to `~/.agents/skills/` AND to the
-> specific platform folder the human uses.
+> **Note:** `.agents/skills/` is the closest thing to a shared standard right now. Codex, Cursor, OpenCode, DSH, and Antigravity all scan it. Claude Code and WorkBuddy need their own folders. If you're unsure which client the user runs, install to `~/.agents/skills/` plus their specific folder.
 
 ## 3. Install (copy, don't move)
 

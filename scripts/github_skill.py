@@ -13,12 +13,12 @@ github_skill.py — GitHub Skill 检索 / 审查 / 部署器
   python github_skill.py inspect owner/repo
   python github_skill.py install owner/repo --dry-run
   python github_skill.py install owner/repo --skill skills/foo --name my-foo
-  python github_skill.py install owner/repo --skill skills/foo --dest "D:/my/skills"
+  python github_skill.py install owner/repo --skill skills/foo --dest "~/.agents/skills"
 
 安全设计:
   - 只用 GitHub 公开 API 读取，不做任何写操作到远端
   - 下载前检查体积、路径穿越、SKILL.md frontmatter
-  - 扫描危险命令(rf / curl|bash / eval / shell=True 等)，默认拦截( --force 可覆盖但会警告)
+  - 扫描危险命令(rm -rf / curl|bash / eval / shell=True 等)，默认拦截(--force 可覆盖但会警告)
   - 拒绝覆盖已存在技能，除非 --overwrite
 """
 
@@ -51,7 +51,7 @@ TOKEN = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
 HEADERS = {
     "Accept": "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "workbuddy-skill-hub",
+    "User-Agent": "lodestar-task-orchestrator",
 }
 if TOKEN:
     HEADERS["Authorization"] = f"Bearer {TOKEN}"
