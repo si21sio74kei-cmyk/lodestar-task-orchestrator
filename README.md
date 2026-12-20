@@ -15,6 +15,10 @@ A small meta-skill for AI coding agents. It keeps an agent from writing code bef
 
 </div>
 
+<p align="center">
+  <img src="docs/compare.svg" alt="Same prompt, two outcomes: without Lodestar the agent codes immediately and reworks; with Lodestar it clarifies to 95%, confirms a plan, then dispatches skills." width="100%">
+</p>
+
 ---
 
 If you want a quick visual overview of the three stages, supported paths, and install commands, check the [live site](https://lodestar-agent-skill.app.workbuddy.host/?sharecode=NWWD2VJKTV).

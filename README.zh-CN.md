@@ -15,6 +15,10 @@
 
 </div>
 
+<p align="center">
+  <img src="docs/compare.svg" alt="同一句话，两种结果：没有 Lodestar 时 AI 直接开写、反复返工；有 Lodestar 时先问到 95%、出框架确认、再自动调技能。" width="100%">
+</p>
+
 ---
 
 想先看一眼三阶段流程、平台路径和安装命令，可以直接打开[在线演示页](https://lodestar-agent-skill.app.workbuddy.host/?sharecode=NWWD2VJKTV)。

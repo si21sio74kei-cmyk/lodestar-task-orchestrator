@@ -1,46 +1,55 @@
-# Growth notes
+# 增长与涨星策略（2026 年底调研版）
 
-These are practical, non-spammy ways to help more developers find Lodestar. No bought stars, no vote rings, and no fake engagement.
+> 这是一份给 Lodestar 用的实操增长笔记，全部基于 2026 年底调研结论，不买星、不刷赞、不搞假互动。
 
-## How stars usually happen
+## 一、先纠正一个认知：star 不等于真的有人用
 
-Someone finds the repo, understands what it does in roughly 10 seconds, decides it actually solves a problem they have, and stars it to try later or keep track of it. Most of the work comes down to making those first few seconds clear:
+- **star 是「态度投票」，安装才是使用。** 很多人看到一个好想法会顺手点星存着，但未必真装过。
+- **`skills.sh` 头部极其集中**：平台上 100 万个技能里，375 个（约 0.04%）吃掉了 62% 的安装量，近一半技能只被装过一次。
+- 所以目标不能只盯着 star 数字，更要让刷到的人愿意跑那一条安装命令、真用起来。
 
-1. **Treat the README as the front door.** Lead with the concrete problem and show the real workflow instead of marketing claims.
-2. **Keep the frontmatter `description` sharp.** For agent skills, that string is how clients decide whether to load Lodestar.
-3. **State exact platform compatibility.** "Does this work with my client?" is usually the first question on a cross-platform repo.
-4. **Keep setup friction low.** One-command install, auto-detected paths, and zero mandatory third-party packages.
-5. **Show real examples.** A short before/after or walkthrough convinces faster than adjectives.
+## 二、Lodestar 的传播劣势和解法
 
-## Practical tactics
+- **过程纪律类技能天然难传**：像 Lodestar 这种管流程、管纪律的元技能，比 UI、动画、海报这类一眼就能看到成果的技能，传播难度天生高一个数量级。
+- **头部位置已经被占住**：同一赛道里 `superpowers`（约 33 万星）、`mattpocock/skills`（约 35 万星）已经把通用工作流心智占得很满。
+- **破解办法**：别只堆文字讲理念，用一张不用读字就看懂的对比图（见 [docs/compare.svg](docs/compare.svg)），把抽象的三阶段流程翻译成所有人都能秒懂的痛点——同一句话进去，没有 Lodestar 和有 Lodestar 的反应差在哪。
 
-| # | Tactic | Why it helps | Effort |
+## 三、三波打法（渠道不同，别跳步）
+
+| 阶段 | 重点渠道 | 具体怎么做 | 关键提醒 |
 |---|---|---|---|
-| 1 | Record a 30-second GIF showing a vague prompt going through all 3 phases | Lets visitors see the behavior without reading the whole README | Medium |
-| 2 | Keep the top of the README tight (one-liner, core badges, problem/solution) | Most readers decide whether to scroll further right here | Low |
-| 3 | Publish a real walkthrough post with actual prompts and outputs | Brings search traffic and doubles as proof of use | Medium |
-| 4 | Maintain the platform compatibility table | Already in README; keep it up to date as clients evolve | Done |
-| 5 | Submit to skill registries and awesome lists (skills.sh, awesome-agent-skills, etc.) | Puts the repo where people actively browse agent skills | Low |
-| 6 | Maintain English and Chinese docs (add other languages only if users ask) | Reaches both communities without stretching maintenance too thin | Done |
-| 7 | Share where builders hang out (Show HN, Reddit, Juejin, V2EX, X) | Lead with the workflow idea and tradeoffs, not just a link | Low |
-| 8 | Reply clearly and promptly to issues | Shows the project is alive and maintained | Ongoing |
-| 9 | Keep `CHANGELOG.md` updated for meaningful changes | Gives returning visitors confidence to adopt it | Ongoing |
+| **第一波：0 -> 100** | `skills.sh` 收录、README 第一屏、熟人私信 | 跑一次 `npx skills add si21sio74kei-cmyk/lodestar-task-orchestrator` 让 CLI 发匿名遥测自动上榜；README 第一屏放对比图 + 一条安装命令；把链接私信发给真正在用 AI 编程的熟人（转化率约 60%） | **别设 `DISABLE_TELEMETRY=1`**，否则上不了 `skills.sh` 榜单 |
+| **第二波：100 -> 1000** | Reddit、Hacker News、X | Reddit 先在小版 `r/claudeskills` 试水，验证反馈后再发 `r/ClaudeAI`，正文配对比图；Hacker News 用观点句标题（例如「我受够了 AI 想到就开干」），不要用 `Show HN`；X 单独发一条主帖配对比图 | 在长文里顺带提链接几乎没转化，一定要单发配图帖 |
+| **第三波：1000+** | GitHub Trending、awesome 清单 | 等仓库满 60 天且有了真实社区使用量后，再集中冲 Trending、补投各类 awesome 清单 | 早期别急着投 awesome 清单，大概率白投被拒 |
 
-## Early launch outline
+补充说明两个硬门槛：
+- **GitHub Trending** 要求仓库超过 **60 天**。
+- **awesome 清单现在门槛很高**：`hesreallyhim` 要求至少 **14 天活跃**或 **≥100 星**，`VoltAgent` 要求有**真实社区使用量**；有人实测投了 6 个清单，5 周只合并了 1 个。
 
-1. **Day 0:** Clean README (EN + ZH), live site link, MIT license, and GitHub topics (`agent-skills`, `ai-agent`, `developer-tools`, `prompt-engineering`, `llm`, `claude-code`, `cursor`).
-2. **Day 1:** Post on Show HN / Reddit / V2EX / Juejin with a direct framing: "Agents jump into code too fast, so I wrapped a 95% readiness gate into an installable skill."
-3. **Days 2-3:** Submit to relevant skill directories and awesome lists, and answer questions as they come in.
-4. **Days 4-7:** Add a walkthrough or demo GIF based on real questions from early readers.
-5. **Week 2:** Ship one targeted improvement from user feedback and log it in `CHANGELOG.md`.
+## 四、真实案例数据（参考用）
 
-## Things to avoid
+| 案例 | 做法 | 结果 |
+|---|---|---|
+| 某海报技能 | 做了一张「六对比六」的直观对比图发到 `r/ClaudeAI` | 拿到 340 赞，两天涨了 322 星 |
+| 某工程师发 HN | 只有 11 个关注者，用观点文标题发 Hacker News | 两天拿下 600 星 |
+| 某大号发 X | 在长文里顺带提了一句项目链接 | 13 万曝光，最后只换来 24 星 |
 
-- Buying stars, running upvote rings, or trading fake engagement.
-- Piling up vanity badges ahead of license and useful docs.
-- Unbacked claims like "revolutionary" or "best-in-class."
-- Leaving personal hardcoded paths inside examples.
+看这三组数就知道：**视觉对比图 + 观点句标题 + 单独发帖**，远比靠大号顺带提一嘴管用得多。
 
-## How to help
+## 五、三个别踩的坑
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). A short demo GIF, detection rules for a new client, or a real-world walkthrough would help the most right now.
+- **别买星**：有仓库表面 400 星，其中约 3/4 来自批量新注册账号 fork，真实安装只有 17 次，已经被社区标记。信用一旦垮掉很难救回来。
+- **别多版群发**：有人 11 天内在 20 个版发了 39 帖，评论区直接质疑是营销号。宁可在一个垂直版块认真回每条评论，也别满世界刷屏。
+- **别押 Product Hunt**：开发者工具类目在 Product Hunt 上经常遇冷，出现过只有 2 票的案例，性价比远不如 Reddit、HN 和 X。
+
+## 六、发布时机
+
+- **时间窗口**：**周二到周四**，**北京时间晚上到凌晨**（对应美东上午）。
+- **节奏**：**火力集中一天**发核心渠道——GitHub Trending 看的是**增速相对仓库自身历史均值**，分散到好几周慢慢挤反而冲不起来。
+
+## 七、现在就能帮忙的事
+
+见 [CONTRIBUTING.md](CONTRIBUTING.md)。目前对项目帮助最大的三件事：
+1. 拿真实任务跑一遍并反馈哪里提问多余、哪里没问到点子上。
+2. 补充其他 Agent 客户端的技能目录探测规则。
+3. 把 [docs/compare.svg](docs/compare.svg) 或实测录屏 GIF 一起带进社区讨论。
