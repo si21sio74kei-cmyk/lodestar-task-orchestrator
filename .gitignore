@@ -13,6 +13,9 @@ Thumbs.db
 .idea/
 .vscode/
 
+# WorkBuddy preview metadata (auto-generated when opening media)
+*.miora
+
 # Local runtime data (success memory is committed empty; user writes stay local)
 data/success_memory.local.json
 
