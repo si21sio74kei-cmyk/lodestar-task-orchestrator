@@ -2,6 +2,15 @@
 
 All notable changes to Lodestar are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+- **`--health` self-check returned `NOT-FOUND`**: the scanner deliberately excludes itself (via `SELF`) to avoid self-referential dispatch, but `resolve_health_target` had no self-fallback, so running a health check on Lodestar itself falsely reported "not found". Added a `SELF` fallback in target resolution.
+- **`--profile` had no standalone output branch**: passing `--profile` alone dumped the full skill list instead of a project profile, despite the docs promising profile-only output. Added `print_profile()` plus a dedicated `--profile` branch.
+- **`--recall` always returned empty**: `main()` passed `--top` (default `0`) straight into `recall_skills()`, where `top=0` slices to an empty list ("unlimited" semantics vs. "return 0"). Changed to `top or 3`.
+- **`--health` wrong exit code**: a `not-found` verdict returned exit code `0` (success) instead of a failure code. Now returns `2` for any verdict other than `healthy`/`warning`.
+- **Stale plugin-version dirs inflated scan counts**: WorkBuddy plugin caches accumulate `5.x.y-wb.<hash>` subdirs across upgrades; the recursive walk counted every version, inflating `scanned` and bloating `dropped` dedupe records. Added `_filter_latest_version_dirs()` to keep only the newest version dir per plugin.
+
 ## [1.3.0] - 2026-12-20
 
 ### Added
