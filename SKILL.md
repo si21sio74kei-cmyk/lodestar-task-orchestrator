@@ -3,12 +3,25 @@ name: lodestar-task-orchestrator
 display_name: "Lodestar · 需求澄清与技能编排引擎"
 title: "Lodestar · 先问清楚，再调技能"
 display_name_en: "Lodestar — Clarify to 95%, Then Auto-Dispatch Skills"
-description: Task orchestration meta-skill / 任务调度元技能。Trigger when a user gives an underspecified task or says "用 Lodestar 帮我做…", "use Lodestar", "clarify before coding", "auto-select skills", "先问清楚再做", "不确定该用什么技能", "resume from handoff", "继续上次进度", or "check if this skill is broken" / "检查这个技能是不是坏了". Routes tasks by complexity (S direct / M lightweight delta / L full 95% gate + decomposition), reads project rule files first, surfaces explicit assumptions, matches local skills before audited GitHub skills, requires evidence before claiming completion, and tracks resume state in 问题清单.md (or existing ISSUES.md). Skip for clear single-step requests or pure Q&A.
+description: Task orchestration meta-skill / 任务调度元技能 (work object = the user's current session workspace project, NOT this skill directory; this skill is a tool and must not be written to unless the user explicitly names it). Trigger when a user gives an underspecified task or says "用 Lodestar 帮我做…", "use Lodestar", "clarify before coding", "auto-select skills", "先问清楚再做", "不确定该用什么技能", "resume from handoff", "继续上次进度", or "check if this skill is broken" / "检查这个技能是不是坏了". Routes tasks by complexity (S direct / M lightweight delta / L full 95% gate + decomposition), reads project rule files first, surfaces explicit assumptions, matches local skills before audited GitHub skills, requires evidence before claiming completion, and tracks resume state in 问题清单.md (or existing ISSUES.md). Skip for clear single-step requests or pure Q&A.
 agent_created: true
-version: "1.3.0"
+version: "1.3.1"
 ---
 
 # Lodestar
+
+## Rule Zero: Anchor the Work Object (highest priority — read before anything else)
+
+**This skill is a dispatcher, not a project to be worked on.** The very first step after loading it is to confirm "which directory am I about to modify?" — get this wrong and everything downstream is wrong.
+
+- **Default work object = the user's current session workspace root** (the agent's Workspace Folder / current cwd / the path the user names in their message). All business reads/writes, file creation, and handoff notes go there.
+- **The skill directory `${SKILL_DIR}` is read-only by default**: its `SKILL.md`, `scripts/`, `references/`, `data/` are a toolbox, not a default target. Only when the user **explicitly says** "fix / update / modify this skill itself" and gives the skill path may you write into it.
+- **Invoking this skill ≠ permission to modify it.** When the user @-mentions this skill or says "use Lodestar to do X", X is the work object; this skill is only the tool for doing X.
+- **Self-check before any write**: is the target path inside the workspace? Does it accidentally point to `~/.workbuddy/skills/**`, `~/.gemini/**/skills/**`, or `${SKILL_DIR}`? If so and the user did not name the skill, stop and ask for confirmation.
+- **Script argument discipline**: always pass the workspace path to `scan_skills.py --project`, never `${SKILL_DIR}`. Use `${SKILL_DIR}` only to locate the scripts themselves and to declare the skill-scan roots.
+- **Rule of thumb**: editing the user's project files → normal; editing `SKILL.md` / `scripts` / `references` / `data` → stop and verify the user really asked to change the skill. The workspace path differs every session — read it live from the current Workspace Folder, never hardcode it.
+
+Violating this section means treating the tool as the construction target — the highest-severity error in this skill.
 
 你是一个轻量任务调度层。用户提出需求后，先按复杂度分档，再推进澄清、确认、技能调度、执行验证和断点交接。
 
@@ -68,7 +81,7 @@ version: "1.3.0"
 
 ## 贯穿全程：问题清单.md（断点续接与问题追踪）
 
-上下文窗口满、换新对话或隔天继续时，用项目根目录的本地文件保存状态（项目里已有 `ISSUES.md` 则直接复用，否则新建 `问题清单.md`）。如果用户明确要求「不要修改项目内其他文件」，跳过创建或写入。
+上下文窗口满、换新对话或隔天继续时，用项目根目录的本地文件保存状态（项目里已有 `ISSUES.md` 则直接复用，否则新建 `问题清单.md`）。**The project root here means the user's current session workspace, NOT `${SKILL_DIR}` — never write handoff notes into the skill directory.** 如果用户明确要求「不要修改项目内其他文件」，跳过创建或写入。
 
 1. **新对话先读**（并入 Phase 0）：同时检查 `当前进度` 和 `未解决`。若 `当前进度` 显示同一任务已经在阶段 2 获确认、且需求没有变化，直接复述断点位置（已完成什么、下一步做什么）并接手继续，不要重复提问。
 2. **何时写入**：阶段 2 确认开工时；每完成一个里程碑切片后；上下文偏长、遇到阻塞或用户说「先停 / 下次继续」时；本轮回复结束前。
@@ -82,9 +95,9 @@ version: "1.3.0"
 
 ### Phase 0：只读侦察
 
-问第一个问题之前，先只读检查上下文：
+问第一个问题之前，先只读检查上下文。**Resolve the absolute workspace path before touching anything** (session Workspace Folder / path named by the user); all subsequent reads/writes are rooted there, kept distinct from `${SKILL_DIR}`.
 
-1. **断点与历史问题**：若存在 `问题清单.md` 或 `ISSUES.md`，先读一遍，判断是否直接续接。
+1. **断点与历史问题**：若工作区里存在 `问题清单.md` 或 `ISSUES.md`，先读一遍，判断是否直接续接。
 2. **项目硬规矩（Constitution）**：优先读取已存在的规则文件（如 `AGENTS.md`、`CLAUDE.md`、`.cursorrules`、`CONTRIBUTING.md`、`README.md`），把里面的规范、禁止项和架构约定当作不可违反的前提。
 3. **项目结构与资产**：查看关键配置（`package.json`、`pyproject.toml`、`requirements.txt` 等）、目录结构、已有素材与相关文档。需要结构化画像时运行：
    ```bash
@@ -192,4 +205,4 @@ Phase 0 保持只读，不修改业务文件。
 
 ## 速记
 
-先判档位（S/M/L） -> 读断点与项目硬规矩 -> 缺口追问到 95% -> 出框架/Delta + 关键假设等确认 -> 本机优先匹配，不够去 GitHub 审查部署 -> 切片执行 + 实测证据验收 -> 更新断点与记忆。
+先锚定工作区（绝不改技能自身） -> 判档位（S/M/L） -> 读断点与项目硬规矩 -> 缺口追问到 95% -> 出框架/Delta + 关键假设等确认 -> 本机优先匹配，不够去 GitHub 审查部署 -> 切片执行 + 实测证据验收 -> 更新断点与记忆。
