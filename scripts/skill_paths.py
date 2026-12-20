@@ -19,15 +19,20 @@ LODESTAR_SKILLS_HOME    用户级技能库路径（可多个，用系统路径�
 LODESTAR_SKILLS_PROJECT 项目级技能库相对路径（默认自动探测 .workbuddy/skills 等）
 LODESTAR_HOME           强制指定本技能所在目录（一般无需设置，脚本自定位）
 
-被扫描的平台 / 技能库
---------------------
-WorkBuddy        ~/.workbuddy/skills, <项目>/.workbuddy/skills
-Gemini CLI       ~/.gemini/config/skills, <项目>/.agents/skills
-Claude Code      ~/.claude/skills, <项目>/.claude/skills
-Cursor           ~/.cursor/rules（若含 SKILL.md）
-Codex            ~/.codex/skills
-OpenCode         ~/.config/opencode/skills
-通用标准         ~/.agents/skills, <项目>/.agents/skills
+被扫描的平台 / 技能库（均以各平台 2026-12 官方文档为准）
+------------------------------------------------------
+WorkBuddy        ~/.workbuddy/skills,          <项目>/.workbuddy/skills
+Claude Code      ~/.claude/skills,             <项目>/.claude/skills
+Gemini CLI       ~/.gemini/skills,             <项目>/.gemini/skills
+Google Antigravity ~/.gemini/config/skills,    <项目>/.agents/skills
+OpenAI Codex     ~/.agents/skills（现行标准）, <项目>/.agents/skills
+Cursor           ~/.cursor/skills,             <项目>/.cursor/skills
+OpenCode         ~/.config/opencode/skills,    <项目>/.opencode/skills
+DeepSeek Harness ~/.dsh/skills,                <项目>/.dsh/skills
+通用标准         ~/.agents/skills,             <项目>/.agents/skills
+
+关键洞察：.agents/skills 是跨客户端通用标准（Codex/Cursor/OpenCode/DSH/Antigravity
+都认），一份技能放那里可覆盖大多数平台；Claude Code 官方不认，需单独放 .claude/skills。
 """
 from __future__ import annotations
 
@@ -59,21 +64,25 @@ SOURCE_PRIORITY = {
 # 用户级技能库候选（相对 HOME）。顺序 = 优先级。
 USER_SKILL_CANDIDATES = [
     Path(".workbuddy") / "skills",            # WorkBuddy
-    Path(".gemini") / "config" / "skills",    # Gemini CLI / Antigravity
     Path(".claude") / "skills",               # Claude Code
-    Path(".codex") / "skills",                # Codex
+    Path(".gemini") / "config" / "skills",    # Google Antigravity App（全局，优先）
+    Path(".gemini") / "skills",               # Gemini CLI / Antigravity CLI
+    Path(".dsh") / "skills",                  # DeepSeek Harness
     Path(".cursor") / "skills",               # Cursor
     Path(".config") / "opencode" / "skills",  # OpenCode
-    Path(".agents") / "skills",               # Agent Skills 通用标准
+    Path(".agents") / "skills",               # Agent Skills 通用标准（Codex/Cursor/OpenCode/DSH）
 ]
 
 # 项目级技能库候选（相对项目根目录）。顺序 = 优先级。
 PROJECT_SKILL_CANDIDATES = [
-    Path(".workbuddy") / "skills",
-    Path(".agents") / "skills",
-    Path(".agent") / "skills",
-    Path(".claude") / "skills",
-    Path(".cursor") / "skills",
+    Path(".workbuddy") / "skills",            # WorkBuddy
+    Path(".claude") / "skills",               # Claude Code
+    Path(".agents") / "skills",               # 通用标准（Codex/Cursor/OpenCode/DSH/Antigravity）
+    Path(".dsh") / "skills",                  # DeepSeek Harness
+    Path(".gemini") / "skills",               # Gemini CLI
+    Path(".cursor") / "skills",               # Cursor
+    Path(".opencode") / "skills",             # OpenCode
+    Path(".agent") / "skills",                # 旧版 Antigravity 兼容
 ]
 
 # 内置 / 插件技能库候选（相对 HOME）。(source, 路径, 扫描模式)
@@ -184,8 +193,39 @@ def describe() -> dict:
     }
 
 
+def install_targets() -> dict:
+    """输出"装到哪"的清单：已探测到的真实路径 + 各平台标准路径（含未安装的）。
+
+    给安装脚本和 Agent 用：告诉它们把技能文件夹放到哪些位置才能被各平台发现。
+    """
+    existing = [str(p) for _, p, _ in discover_roots() if p.is_dir()]
+    return {
+        "detected_existing": existing,
+        "user_standard": {
+            "WorkBuddy": str(HOME / ".workbuddy" / "skills"),
+            "Claude Code": str(HOME / ".claude" / "skills"),
+            "Gemini CLI": str(HOME / ".gemini" / "skills"),
+            "Antigravity": str(HOME / ".gemini" / "config" / "skills"),
+            "Codex": str(HOME / ".agents" / "skills"),
+            "Cursor": str(HOME / ".cursor" / "skills"),
+            "OpenCode": str(HOME / ".config" / "opencode" / "skills"),
+            "DeepSeek Harness": str(HOME / ".dsh" / "skills"),
+            "Universal (.agents)": str(HOME / ".agents" / "skills"),
+        },
+        "recommended_default": str(detect_user_skill_home()),
+    }
+
+
 if __name__ == "__main__":
     import json
-    print(json.dumps({"roots": [{"source": s, "path": str(p), "mode": m}
-                                 for s, p, m in discover_roots()] + [describe()]},
-                     ensure_ascii=False, indent=2))
+    import argparse
+    ap = argparse.ArgumentParser(description="跨平台技能库探测 / 安装目标查询")
+    ap.add_argument("--install-targets", action="store_true",
+                    help="输出各平台标准技能目录 + 已探测到的真实路径")
+    ns = ap.parse_args()
+    if ns.install_targets:
+        print(json.dumps(install_targets(), ensure_ascii=False, indent=2))
+    else:
+        print(json.dumps({"roots": [{"source": s, "path": str(p), "mode": m}
+                                     for s, p, m in discover_roots()] + [describe()]},
+                         ensure_ascii=False, indent=2))

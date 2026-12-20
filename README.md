@@ -11,11 +11,13 @@
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-green.svg)](#supported-agents)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-[English](README.md) · [简体中文](README.zh-CN.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · **[🌐 Interactive site](https://lodestar-agent-skill.app.workbuddy.host/?sharecode=NWWD2VJKTV)**
 
 </div>
 
 ---
+
+> **🌐 See it in action:** [lodestar-agent-skill.app.workbuddy.host](https://lodestar-agent-skill.app.workbuddy.host/?sharecode=NWWD2VJKTV) — an interactive walkthrough of the three phases, platform matrix and install commands.
 
 ## The problem
 
@@ -48,40 +50,47 @@ Plus a cross-session **issue tracker** (`问题清单.md`) in each project root:
 
 ## Supported agents
 
-Lodestar auto-detects these skill directories (only ones that actually exist are scanned):
+Lodestar auto-detects these skill directories (only ones that actually exist are scanned). Paths follow each platform's official docs as of 2026-12:
 
 | Agent | User-level | Project-level |
 |---|---|---|
 | WorkBuddy | `~/.workbuddy/skills` | `<project>/.workbuddy/skills` |
-| Gemini CLI / Antigravity | `~/.gemini/config/skills` | `<project>/.agents/skills` |
 | Claude Code | `~/.claude/skills` | `<project>/.claude/skills` |
+| Gemini CLI | `~/.gemini/skills` | `<project>/.gemini/skills` |
+| Google Antigravity | `~/.gemini/config/skills` | `<project>/.agents/skills` |
+| OpenAI Codex | `~/.agents/skills` | `<project>/.agents/skills` |
 | Cursor | `~/.cursor/skills` | `<project>/.cursor/skills` |
-| Codex | `~/.codex/skills` | — |
-| OpenCode | `~/.config/opencode/skills` | — |
+| OpenCode | `~/.config/opencode/skills` | `<project>/.opencode/skills` |
+| DeepSeek Harness | `~/.dsh/skills` | `<project>/.dsh/skills` |
 | Agent Skills standard | `~/.agents/skills` | `<project>/.agents/skills` |
 
-Override any of it with env vars: `LODESTAR_SKILLS_HOME`, `LODESTAR_SKILLS_PROJECT`, `LODESTAR_HOME`.
+> **Key fact:** `.agents/skills/` is the closest thing to a universal standard — Codex, Cursor, OpenCode, DeepSeek Harness and Antigravity all read it. One copy there covers most platforms. Claude Code and WorkBuddy need their own folders.
+
+Override any of it with env vars: `LODESTAR_SKILLS_HOME`, `LODESTAR_SKILLS_PROJECT`, `LODESTAR_HOME`. Query all standard paths with `python scripts/skill_paths.py --install-targets`.
 
 ## Quick start
 
-**1. Install** — copy this folder into your agent's skill directory:
+**1. Install** — one command, auto-detects your agent's skill directory:
 
 ```bash
-# WorkBuddy
-cp -r Lodestar ~/.workbuddy/skills/
-# Claude Code
-cp -r Lodestar ~/.claude/skills/
-# Gemini CLI / Antigravity
-cp -r Lodestar ~/.gemini/config/skills/
-# Or anywhere, then point LODESTAR_HOME at it
+git clone https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator.git
+cd lodestar-task-orchestrator
+bash install.sh            # macOS / Linux / Git Bash
+# .\install.ps1            # Windows PowerShell
+# bash install.sh --project  # project-level instead of user-level
 ```
+
+Or copy the folder manually to your agent's skill directory (see table above).
 
 **2. Verify the environment** (prints detected skill libraries):
 
 ```bash
 python scripts/skill_paths.py
-python scripts/scan_skills.py --json | head
+python scripts/skill_paths.py --install-targets   # shows where to install per platform
+python scripts/scan_skills.py --health .
 ```
+
+**Handing this repo to an agent?** It should read [AGENT_SETUP.md](AGENT_SETUP.md) — it tells the agent exactly how to detect paths, where to install per platform, and how to verify. No guessing.
 
 **3. Use it** — @ the skill, or just say:
 
@@ -109,12 +118,16 @@ python scripts/github_skill.py install owner/repo --skill skills/foo --name my-f
 ```
 Lodestar/
 ├── SKILL.md                    # the meta-skill (agent reads this)
+├── AGENT_SETUP.md              # install guide written FOR agents (paths per platform)
+├── README.md / README.zh-CN.md # docs
+├── install.sh / install.ps1    # one-command installers with auto-detection
 ├── scripts/
-│   ├── skill_paths.py          # cross-platform skill-library detection
+│   ├── skill_paths.py          # cross-platform skill-library detection + --install-targets
 │   ├── scan_skills.py          # scan / profile / match / memory / health-check
 │   └── github_skill.py         # GitHub skill search / audit / deploy
 ├── data/
 │   └── success_memory.json     # success history (starts empty)
+├── docs/site/index.html        # visual showcase site (GitHub About → Website)
 ├── LICENSE                     # MIT
 ├── CONTRIBUTING.md
 ├── CHANGELOG.md

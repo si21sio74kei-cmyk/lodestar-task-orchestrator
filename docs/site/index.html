@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lodestar — 把模糊想法自动落地的 AI 技能调度引擎</title>
+<meta name="description" content="Lodestar 是一个元技能：先问到 95% 确定度，再自动调度合适的技能执行。支持 WorkBuddy、Claude Code、Gemini CLI、Antigravity、Codex、OpenCode、Cursor、DeepSeek Harness。">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+:root{
+  --bg:#0b0d12; --bg2:#11141c; --card:#151925; --card2:#1b2030;
+  --line:#262c3d; --txt:#e8ecf5; --muted:#98a2b8; --dim:#6b7590;
+  --amber:#f5b942; --blue:#5b9dff; --purple:#a97bff; --teal:#3fd1b0;
+  --green:#5ede8a; --coral:#ff7a6b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+a{color:inherit;text-decoration:none}
+
+/* nav */
+nav{position:sticky;top:0;z-index:50;background:rgba(11,13,18,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:19px;letter-spacing:.3px}
+.star-mark{width:26px;height:26px;position:relative;display:inline-block}
+.star-mark::before,.star-mark::after{content:"";position:absolute;inset:0;background:var(--amber);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.star-mark::after{inset:7px;background:var(--bg)}
+.nav-links{display:flex;gap:26px;font-size:14px;color:var(--muted)}
+.nav-links a:hover{color:var(--txt)}
+.nav-cta{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);padding:8px 15px;border-radius:9px;font-size:13px;font-weight:600;transition:.2s}
+.nav-cta:hover{border-color:var(--amber);color:var(--amber)}
+.nav-cta svg{width:16px;height:16px;fill:currentColor}
+
+/* hero */
+.hero{text-align:center;padding:88px 0 64px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;top:-180px;left:50%;transform:translateX(-50%);width:760px;height:420px;background:radial-gradient(ellipse,rgba(91,157,255,.13),transparent 65%);pointer-events:none}
+.badge{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:100px;padding:7px 15px;font-size:12px;color:var(--muted);margin-bottom:26px}
+.badge .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal)}
+h1{font-size:clamp(38px,6.2vw,68px);line-height:1.13;font-weight:800;letter-spacing:-1.5px;margin-bottom:20px}
+h1 .glow{background:linear-gradient(100deg,var(--amber),var(--coral) 55%,var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.sub{max-width:660px;margin:0 auto 34px;font-size:18px;color:var(--muted)}
+.hero-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:13px 22px;border-radius:11px;font-size:15px;font-weight:600;transition:.2s}
+.btn-primary{background:var(--amber);color:#1a1206}
+.btn-primary:hover{background:#ffc95e;transform:translateY(-2px)}
+.btn-ghost{background:var(--card);border:1px solid var(--line);color:var(--txt)}
+.btn-ghost:hover{border-color:var(--dim);transform:translateY(-2px)}
+.btn svg{width:18px;height:18px;fill:currentColor}
+.hero-note{margin-top:22px;font-size:13px;color:var(--dim)}
+.hero-note code{background:var(--card);padding:3px 8px;border-radius:6px;color:var(--teal);font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:0 auto 30px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;text-align:center}
+.stat .n{font-size:30px;font-weight:800;letter-spacing:-1px}
+.stat .l{font-size:12px;color:var(--muted);margin-top:4px}
+.stat:nth-child(1) .n{color:var(--amber)}
+.stat:nth-child(2) .n{color:var(--blue)}
+.stat:nth-child(3) .n{color:var(--teal)}
+.stat:nth-child(4) .n{color:var(--purple)}
+
+/* section */
+section{padding:64px 0}
+.sec-head{text-align:center;margin-bottom:46px}
+.sec-tag{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--amber);margin-bottom:12px}
+.sec-head h2{font-size:clamp(28px,4vw,42px);font-weight:800;letter-spacing:-.8px;margin-bottom:12px}
+.sec-head p{color:var(--muted);font-size:16px;max-width:620px;margin:0 auto}
+
+/* problem */
+.problem-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.pcard{border-radius:16px;padding:28px;border:1px solid var(--line)}
+.pcard.bad{background:linear-gradient(160deg,rgba(255,122,107,.06),var(--card))}
+.pcard.good{background:linear-gradient(160deg,rgba(94,222,138,.06),var(--card))}
+.pcard h3{font-size:19px;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.pcard.bad h3{color:var(--coral)}
+.pcard.good h3{color:var(--green)}
+.pcard ul{list-style:none;display:flex;flex-direction:column;gap:12px}
+.pcard li{padding-left:28px;position:relative;color:var(--muted);font-size:14px}
+.pcard li::before{position:absolute;left:0;top:0;font-weight:700}
+.pcard.bad li::before{content:"×";color:var(--coral)}
+.pcard.good li::before{content:"✓";color:var(--green)}
+
+/* flow */
+.flow{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.phase{display:grid;grid-template-columns:1fr;gap:16px;max-width:900px;margin:0 auto}
+.phase-row{display:grid;grid-template-columns:64px 1fr;gap:20px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 26px;position:relative}
+.phase-num{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800}
+.p1 .phase-num{background:rgba(91,157,255,.14);color:var(--blue)}
+.p2 .phase-num{background:rgba(169,123,255,.14);color:var(--purple)}
+.p3 .phase-num{background:rgba(63,209,176,.14);color:var(--teal)}
+.phase-body h3{font-size:19px;margin-bottom:5px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.conf{font-size:11px;font-weight:600;padding:3px 10px;border-radius:100px;background:var(--card2);color:var(--muted)}
+.phase-body p{color:var(--muted);font-size:14px;margin-bottom:12px}
+.phase-body .pts{display:flex;gap:8px;flex-wrap:wrap}
+.phase-body .pts span{font-size:12px;background:var(--bg);border:1px solid var(--line);padding:5px 11px;border-radius:8px;color:var(--muted)}
+.phase-row.p1{border-left:3px solid var(--blue)}
+.phase-row.p2{border-left:3px solid var(--purple)}
+.phase-row.p3{border-left:3px solid var(--teal)}
+.iron{max-width:900px;margin:26px auto 0;text-align:center;background:rgba(245,185,66,.07);border:1px solid rgba(245,185,66,.25);border-radius:12px;padding:16px;color:var(--amber);font-size:14px;font-weight:600}
+
+/* features */
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;transition:.2s}
+.feat:hover{border-color:var(--dim);transform:translateY(-3px)}
+.feat .ic{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:15px}
+.feat h4{font-size:16px;margin-bottom:8px}
+.feat p{font-size:13px;color:var(--muted)}
+.f1 .ic{background:rgba(245,185,66,.14)} .f2 .ic{background:rgba(91,157,255,.14)}
+.f3 .ic{background:rgba(63,209,176,.14)} .f4 .ic{background:rgba(169,123,255,.14)}
+.f5 .ic{background:rgba(94,222,138,.14)} .f6 .ic{background:rgba(255,122,107,.14)}
+
+/* platforms */
+.plat{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.plat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.plat-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 16px;text-align:center;transition:.2s}
+.plat-card:hover{border-color:var(--teal)}
+.plat-card .pname{font-size:15px;font-weight:700;margin-bottom:8px}
+.plat-card .ppath{font-size:11px;color:var(--teal);font-family:ui-monospace,Consolas,monospace;word-break:break-all}
+.universal{margin-top:22px;background:rgba(63,209,176,.07);border:1px solid rgba(63,209,176,.28);border-radius:14px;padding:22px 26px;display:flex;gap:16px;align-items:center}
+.universal .uic{font-size:26px;flex-shrink:0}
+.universal h4{color:var(--teal);font-size:16px;margin-bottom:5px}
+.universal p{color:var(--muted);font-size:14px}
+.universal code{background:var(--bg);padding:2px 7px;border-radius:5px;color:var(--teal)}
+
+/* install */
+.install-box{background:var(--card);border:1px solid var(--line);border-radius:16px;max-width:820px;margin:0 auto;overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tab{flex:1;padding:14px;text-align:center;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:.2s}
+.tab.active{color:var(--amber);border-bottom-color:var(--amber);background:rgba(245,185,66,.05)}
+.code-pane{display:none;padding:26px;background:var(--bg)}
+.code-pane.active{display:block}
+.code-pane .lbl{font-size:12px;color:var(--dim);margin-bottom:12px;font-family:ui-monospace,Consolas,monospace}
+.code-pane pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;line-height:1.9;color:var(--txt);overflow-x:auto;white-space:pre-wrap;word-break:break-all}
+.code-pane .cmt{color:var(--dim)}
+.code-pane .cmd{color:var(--teal)}
+.verify{max-width:820px;margin:18px auto 0;text-align:center;color:var(--muted);font-size:13px}
+.verify code{background:var(--card);padding:3px 9px;border-radius:6px;color:var(--blue)}
+
+/* agent note */
+.agent{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--purple);border-radius:12px;padding:24px 26px;max-width:820px;margin:34px auto 0}
+.agent h4{color:var(--purple);font-size:16px;margin-bottom:8px}
+.agent p{color:var(--muted);font-size:14px}
+.agent code{color:var(--amber);background:var(--bg);padding:2px 7px;border-radius:5px}
+
+/* cta */
+.cta{text-align:center;padding:88px 0}
+.cta h2{font-size:clamp(28px,4vw,44px);font-weight:800;margin-bottom:14px}
+.cta p{color:var(--muted);font-size:17px;margin-bottom:28px}
+.cta .btn-primary{font-size:16px;padding:15px 30px}
+
+footer{border-top:1px solid var(--line);padding:30px 0;text-align:center;color:var(--dim);font-size:13px}
+footer a{color:var(--muted)}
+footer a:hover{color:var(--amber)}
+
+@media(max-width:820px){
+  .stats,.plat-grid{grid-template-columns:repeat(2,1fr)}
+  .feat-grid,.problem-grid{grid-template-columns:1fr}
+  .nav-links{display:none}
+  .hero{padding:60px 0 44px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+<div class="wrap">
+  <div class="brand"><span class="star-mark"></span> Lodestar</div>
+  <div class="nav-links">
+    <a href="#how">工作原理</a>
+    <a href="#platforms">支持平台</a>
+    <a href="#install">安装</a>
+    <a href="#repo">GitHub</a>
+  </div>
+  <a class="nav-cta" href="https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator" target="_blank">
+    <svg viewBox="0 0 16 16"><path d="M8 .5a7.5 7.5 0 0 0-2.37 14.62c.37.07.5-.16.5-.35v-1.36c-2.04.44-2.47-.87-2.47-.87-.33-.85-.81-1.08-.81-1.08-.67-.46.05-.45.05-.45.74.05 1.13.76 1.13.76.66 1.12 1.72.8 2.14.61.07-.48.26-.8.47-.99-1.63-.19-3.35-.82-3.35-3.62 0-.8.29-1.45.76-1.96-.08-.19-.33-.93.07-1.94 0 0 .62-.2 2.03.76a7 7 0 0 1 3.7 0c1.41-.96 2.03-.76 2.03-.76.4 1.01.15 1.75.07 1.94.47.51.76 1.16.76 1.96 0 2.81-1.72 3.43-3.36 3.61.27.23.5.68.5 1.37v2.03c0 .19.13.42.5.35A7.5 7.5 0 0 0 8 .5Z"/></svg>
+    Star on GitHub
+  </a>
+</div>
+</nav>
+
+<header class="hero">
+<div class="wrap">
+  <div class="badge"><span class="dot"></span> Agent Skills · 跨平台元技能</div>
+  <h1>别让 AI 想到<br>就<span class="glow">开干</span></h1>
+  <p class="sub">一个模糊想法进去，一份 95% 确定的方案 + 自动选好的技能出来。Lodestar 是给 AI 编程助手的北极星：先问对问题，再调对工具，最后验证结果。</p>
+  <div class="hero-btns">
+    <a class="btn btn-primary" href="https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator" target="_blank">
+      <svg viewBox="0 0 16 16"><path d="M8 .5a7.5 7.5 0 0 0-2.37 14.62c.37.07.5-.16.5-.35v-1.36c-2.04.44-2.47-.87-2.47-.87-.33-.85-.81-1.08-.81-1.08-.67-.46.05-.45.05-.45.74.05 1.13.76 1.13.76.66 1.12 1.72.8 2.14.61.07-.48.26-.8.47-.99-1.63-.19-3.35-.82-3.35-3.62 0-.8.29-1.45.76-1.96-.08-.19-.33-.93.07-1.94 0 0 .62-.2 2.03.76a7 7 0 0 1 3.7 0c1.41-.96 2.03-.76 2.03-.76.4 1.01.15 1.75.07 1.94.47.51.76 1.16.76 1.96 0 2.81-1.72 3.43-3.36 3.61.27.23.5.68.5 1.37v2.03c0 .19.13.42.5.35A7.5 7.5 0 0 0 8 .5Z"/></svg>
+      ⭐ Star on GitHub
+    </a>
+    <a class="btn btn-ghost" href="#install">查看安装方式</a>
+  </div>
+  <p class="hero-note">复制一句话给 Agent：<code>用 Lodestar 帮我做一个校园报名系统</code></p>
+
+  <div class="stats" style="margin-top:56px">
+    <div class="stat"><div class="n">95%</div><div class="l">确定度门槛</div></div>
+    <div class="stat"><div class="n">6</div><div class="l">加权评估维度</div></div>
+    <div class="stat"><div class="n">9</div><div class="l">支持平台</div></div>
+    <div class="stat"><div class="n">0</div><div class="l">硬编码路径</div></div>
+  </div>
+</div>
+</header>
+
+<section>
+<div class="wrap">
+  <div class="sec-head">
+    <div class="sec-tag">Why Lodestar</div>
+    <h2>问题不是 AI 不够强，是它太急着动手</h2>
+    <p>好 Agent 的差异不在执行力，而在于会不会先停下来问清楚、选对工具、再验证结果。</p>
+  </div>
+  <div class="problem-grid">
+    <div class="pcard bad">
+      <h3>没有 Lodestar</h3>
+      <ul>
+        <li>说“做个后台”，它立刻开写，技术栈全猜错</li>
+        <li>范围不清，做到一半方向变了，推倒重来</li>
+        <li>不知道你装了哪些技能，重复造轮子</li>
+        <li>上下文一断，你得把需求重新讲一遍</li>
+        <li>没有验收标准，“差不多”就算完成</li>
+      </ul>
+    </div>
+    <div class="pcard good">
+      <h3>有了 Lodestar</h3>
+      <ul>
+        <li>先追问到 6 维打分 ≥95%，才允许动手</li>
+        <li>输出完整框架，等你确认“开始”再执行</li>
+        <li>自动扫描本地技能，不够才去 GitHub 找</li>
+        <li>问题清单.md 做跨会话记忆，断了能接上</li>
+        <li>逐条对照验收标准自查，不达标补做</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="flow" id="how">
+<div class="wrap">
+  <div class="sec-head">
+    <div class="sec-tag">How it works</div>
+    <h2>三个阶段，顺序不可颠倒</h2>
+    <p>Lodestar 是调度层，不是又一个干活的。它把“想清楚再动手”变成一套可执行的流程。</p>
+  </div>
+  <div class="phase">
+    <div class="phase-row p1">
+      <div class="phase-num">1</div>
+      <div class="phase-body">
+        <h3>需求澄清 <span class="conf">把握度 &lt; 95%</span></h3>
+        <p>先只读扫描你的项目和历史问题清单，然后每轮最多问 3 个“真会改变结果”的问题，直到 6 个加权维度打分达标。</p>
+        <div class="pts"><span>目标产物 25%</span><span>受众场景 15%</span><span>内容素材 20%</span><span>风格约束 15%</span><span>验收标准 15%</span><span>范围边界 10%</span></div>
+      </div>
+    </div>
+    <div class="phase-row p2">
+      <div class="phase-num">2</div>
+      <div class="phase-body">
+        <h3>出框架并确认 <span class="conf">把握度 ≥ 95%</span></h3>
+        <p>输出完整项目框架——核心功能、页面/模块结构、界面布局、技术约束、验收标准，再附可直接复制的分步提示词。然后暂停，等你一句话确认。</p>
+        <div class="pts"><span>核心功能表</span><span>模块结构</span><span>验收清单</span><span>分步提示词</span><span>暂停等确认</span></div>
+      </div>
+    </div>
+    <div class="phase-row p3">
+      <div class="phase-num">3</div>
+      <div class="phase-body">
+        <h3>检索并部署 <span class="conf">确认后</span></h3>
+        <p>先扫你本地全部技能并智能匹配；不够就去 GitHub 搜现成技能，安全审查后部署，自动加载执行，最后验证交付并更新问题清单。</p>
+        <div class="pts"><span>本地优先</span><span>加权匹配分层</span><span>GitHub 安全审查</span><span>自动加载</span><span>验证收尾</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="iron">⛔ 铁律：不到 95% 确定度，绝不开始工作</div>
+</div>
+</section>
+
+<section>
+<div class="wrap">
+  <div class="sec-head">
+    <div class="sec-tag">Highlights</div>
+    <h2>为什么值得你 Star</h2>
+  </div>
+  <div class="feat-grid">
+    <div class="feat f1"><div class="ic">🧭</div><h4>确定度是数字</h4><p>6 维加权打分 + 明确 ≥95% 门槛，杜绝“差不多就开干”的敷衍。</p></div>
+    <div class="feat f2"><div class="ic">🔍</div><h4>本地优先发现</h4><p>扫描机器上所有技能库，按名字去重、按匹配打分，分 core/support/backup 三层。</p></div>
+    <div class="feat f3"><div class="ic">🛡️</div><h4>安全审查安装</h4><p>GitHub 技能装前必查 frontmatter、危险命令、路径穿越、体积，支持 --dry-run。</p></div>
+    <div class="feat f4"><div class="ic">🌐</div><h4>零硬编码路径</h4><p>自动探测各平台技能目录，Windows/macOS/Linux 通吃，无需“先改路径”。</p></div>
+    <div class="feat f5"><div class="ic">🪶</div><h4>零强依赖</h4><p>没有 requests 也能用标准库跑，Python 3.8+ 即可，装完就能用。</p></div>
+    <div class="feat f6"><div class="ic">🧠</div><h4>自我积累</h4><p>记录哪些技能在什么任务上成功过，悄悄加权到未来的匹配里，越用越聪明。</p></div>
+  </div>
+</div>
+</section>
+
+<section class="plat" id="platforms">
+<div class="wrap">
+  <div class="sec-head">
+    <div class="sec-tag">Compatibility</div>
+    <h2>一套技能，九个平台</h2>
+    <p>路径全部自动探测，只扫描真实存在的目录。支持这两个新平台：Harness、DeepSeek Harness。</p>
+  </div>
+  <div class="plat-grid">
+    <div class="plat-card"><div class="pname">WorkBuddy</div><div class="ppath">~/.workbuddy/skills</div></div>
+    <div class="plat-card"><div class="pname">Claude Code</div><div class="ppath">~/.claude/skills</div></div>
+    <div class="plat-card"><div class="pname">Gemini CLI</div><div class="ppath">~/.gemini/skills</div></div>
+    <div class="plat-card"><div class="pname">Antigravity</div><div class="ppath">~/.gemini/config/skills</div></div>
+    <div class="plat-card"><div class="pname">OpenAI Codex</div><div class="ppath">~/.agents/skills</div></div>
+    <div class="plat-card"><div class="pname">Cursor</div><div class="ppath">~/.cursor/skills</div></div>
+    <div class="plat-card"><div class="pname">OpenCode</div><div class="ppath">~/.config/opencode/skills</div></div>
+    <div class="plat-card"><div class="pname">DeepSeek Harness</div><div class="ppath">~/.dsh/skills</div></div>
+  </div>
+  <div class="universal">
+    <div class="uic">✨</div>
+    <div>
+      <h4>通用标准目录 <code>.agents/skills</code></h4>
+      <p>Codex、Cursor、OpenCode、DeepSeek Harness、Antigravity 都认它。一份技能放到这里就能覆盖大多数平台——这也是 Lodestar 默认推荐的安装位置。</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<section id="install">
+<div class="wrap">
+  <div class="sec-head">
+    <div class="sec-tag">Quick start</div>
+    <h2>三步装好，无需改路径</h2>
+    <p>点一下标签，复制对应平台的命令。</p>
+  </div>
+  <div class="install-box">
+    <div class="tabs">
+      <div class="tab active" data-tab="auto">自动安装</div>
+      <div class="tab" data-tab="manual">手动复制</div>
+      <div class="tab" data-tab="agent">交给 Agent</div>
+    </div>
+    <div class="code-pane active" id="auto">
+      <div class="lbl"># 一行命令，自动探测技能库并安装（macOS / Linux / Git Bash）</div>
+      <pre><span class="cmd">git clone</span> https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator.git
+<span class="cmd">cd</span> lodestar-task-orchestrator
+<span class="cmd">bash</span> install.sh           <span class="cmt"># 用户级（推荐）</span>
+<span class="cmt"># bash install.sh --project   # 项目级，装到 .agents/skills</span>
+<span class="cmt"># bash install.sh --dry-run    # 只看会装到哪，不写入</span></pre>
+    </div>
+    <div class="code-pane" id="manual">
+      <div class="lbl"># Windows PowerShell：自动探测 + 安装</div>
+      <pre><span class="cmd">git clone</span> https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator.git
+<span class="cmd">cd</span> lodestar-task-orchestrator
+<span class="cmd">.\install.ps1</span>              <span class="cmt"># 用户级</span>
+<span class="cmt"># .\install.ps1 -Project       # 项目级</span>
+<span class="cmt"># .\install.ps1 -DryRun        # 只看不装</span></pre>
+    </div>
+    <div class="code-pane" id="agent">
+      <div class="lbl"># 把仓库链接丢给你的 Agent，让它读 AGENT_SETUP.md 自己装</div>
+      <pre>请克隆 https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator
+阅读仓库根目录的 <span class="cmd">AGENT_SETUP.md</span>，按里面的步骤：
+1. 运行 <span class="cmd">python scripts/skill_paths.py --install-targets</span> 探测路径
+2. 根据我使用的平台选正确目录，把 Lodestar 复制进去
+3. 运行三个验证命令，通过后告诉我装到哪了、怎么用</pre>
+    </div>
+  </div>
+  <p class="verify">安装后自检：<code>python scripts/scan_skills.py --health .</code> · 探索更多命令见仓库 README</p>
+
+  <div class="agent">
+    <h4>给准备把仓库丢给 Agent 的你</h4>
+    <p>如果让 Agent 自己部署，它会先读 <code>AGENT_SETUP.md</code>，里面写清了每个平台的用户级/项目级路径、检测命令和验证步骤——它不会瞎猜你的电脑路径。你只需告诉它你用哪个平台。</p>
+  </div>
+</div>
+</section>
+
+<section class="cta" id="repo">
+<div class="wrap">
+  <h2>让 AI 先问清楚，再动手</h2>
+  <p>如果 Lodestar 帮你省下过一小时反复纠正 AI 的时间，点个 Star 就是最好的支持。</p>
+  <a class="btn btn-primary" href="https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator" target="_blank">
+    <svg viewBox="0 0 16 16"><path d="M8 .5a7.5 7.5 0 0 0-2.37 14.62c.37.07.5-.16.5-.35v-1.36c-2.04.44-2.47-.87-2.47-.87-.33-.85-.81-1.08-.81-1.08-.67-.46.05-.45.05-.45.74.05 1.13.76 1.13.76.66 1.12 1.72.8 2.14.61.07-.48.26-.8.47-.99-1.63-.19-3.35-.82-3.35-3.62 0-.8.29-1.45.76-1.96-.08-.19-.33-.93.07-1.94 0 0 .62-.2 2.03.76a7 7 0 0 1 3.7 0c1.41-.96 2.03-.76 2.03-.76.4 1.01.15 1.75.07 1.94.47.51.76 1.16.76 1.96 0 2.81-1.72 3.43-3.36 3.61.27.23.5.68.5 1.37v2.03c0 .19.13.42.5.35A7.5 7.5 0 0 0 8 .5Z"/></svg>
+    ⭐ Star on GitHub
+  </a>
+</div>
+</section>
+
+<footer>
+<div class="wrap">
+  Lodestar · MIT License · 由 <a href="https://github.com/si21sio74kei-cmyk" target="_blank">si21sio74kei-cmyk</a> 开源 · 
+  <a href="https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator" target="_blank">GitHub</a>
+</div>
+</footer>
+
+<script>
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click',function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});
+    document.querySelectorAll('.code-pane').forEach(function(x){x.classList.remove('active')});
+    t.classList.add('active');
+    document.getElementById(t.dataset.tab).classList.add('active');
+  });
+});
+</script>
+</body>
+</html>

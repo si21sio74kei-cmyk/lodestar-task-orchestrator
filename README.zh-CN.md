@@ -9,11 +9,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
 
-[English](README.md) · 简体中文
+[English](README.md) · 简体中文 · **[🌐 可视化官网](https://lodestar-agent-skill.app.workbuddy.host/?sharecode=NWWD2VJKTV)**
 
 </div>
 
 ---
+
+> **🌐 看它如何工作：** [lodestar-agent-skill.app.workbuddy.host](https://lodestar-agent-skill.app.workbuddy.host/?sharecode=NWWD2VJKTV) —— 可交互展示三阶段流程、平台矩阵和安装命令。
 
 ## 它解决什么问题
 
@@ -46,40 +48,47 @@ Lodestar 是**调度层**，不是又一个干活的。它严格按三个阶段�
 
 ## 支持的 Agent
 
-自动探测以下技能目录（只扫描真实存在的）：
+自动探测以下技能目录（只扫描真实存在的），路径以各平台 2026-12 官方文档为准：
 
 | Agent | 用户级 | 项目级 |
 |---|---|---|
 | WorkBuddy | `~/.workbuddy/skills` | `<项目>/.workbuddy/skills` |
-| Gemini CLI / Antigravity | `~/.gemini/config/skills` | `<项目>/.agents/skills` |
 | Claude Code | `~/.claude/skills` | `<项目>/.claude/skills` |
+| Gemini CLI | `~/.gemini/skills` | `<项目>/.gemini/skills` |
+| Google Antigravity | `~/.gemini/config/skills` | `<项目>/.agents/skills` |
+| OpenAI Codex | `~/.agents/skills` | `<项目>/.agents/skills` |
 | Cursor | `~/.cursor/skills` | `<项目>/.cursor/skills` |
-| Codex | `~/.codex/skills` | — |
-| OpenCode | `~/.config/opencode/skills` | — |
+| OpenCode | `~/.config/opencode/skills` | `<项目>/.opencode/skills` |
+| DeepSeek Harness | `~/.dsh/skills` | `<项目>/.dsh/skills` |
 | Agent Skills 通用标准 | `~/.agents/skills` | `<项目>/.agents/skills` |
 
-可用环境变量覆盖：`LODESTAR_SKILLS_HOME`、`LODESTAR_SKILLS_PROJECT`、`LODESTAR_HOME`。
+> **关键事实**：`.agents/skills/` 是最接近通用标准的位置——Codex、Cursor、OpenCode、DeepSeek Harness、Antigravity 都认它，放一份就能覆盖大多数平台。Claude Code 和 WorkBuddy 需要各自的目录。
+
+可用环境变量覆盖：`LODESTAR_SKILLS_HOME`、`LODESTAR_SKILLS_PROJECT`、`LODESTAR_HOME`。用 `python scripts/skill_paths.py --install-targets` 查询所有标准路径。
 
 ## 快速开始
 
-**1. 安装** —— 把本文件夹复制到你 Agent 的技能目录：
+**1. 安装** —— 一行命令，自动探测你的 Agent 技能目录：
 
 ```bash
-# WorkBuddy
-cp -r Lodestar ~/.workbuddy/skills/
-# Claude Code
-cp -r Lodestar ~/.claude/skills/
-# Gemini CLI / Antigravity
-cp -r Lodestar ~/.gemini/config/skills/
-# 或放到任意位置，用 LODESTAR_HOME 指过去
+git clone https://github.com/si21sio74kei-cmyk/lodestar-task-orchestrator.git
+cd lodestar-task-orchestrator
+bash install.sh            # macOS / Linux / Git Bash
+# .\install.ps1            # Windows PowerShell
+# bash install.sh --project  # 装到项目级而非用户级
 ```
+
+也可以手动把文件夹复制到上表对应的技能目录。
 
 **2. 自检**（打印探测到的技能库）：
 
 ```bash
 python scripts/skill_paths.py
-python scripts/scan_skills.py --json | head
+python scripts/skill_paths.py --install-targets   # 显示每个平台该装到哪
+python scripts/scan_skills.py --health .
 ```
+
+**要把仓库丢给 Agent 自己装？** 让它读 [AGENT_SETUP.md](AGENT_SETUP.md)——里面写清了如何探测路径、每个平台装到哪、如何验证，它不会瞎猜你的电脑路径。
 
 **3. 使用** —— @ 本技能，或直接说：
 
