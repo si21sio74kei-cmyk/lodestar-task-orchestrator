@@ -151,7 +151,7 @@ Lodestar/
 
 ## What Lodestar borrows (and what it skips)
 
-Version 1.2 combines the single sharpest idea from several well-known agent-workflow repos while staying a single installable skill with zero required packages:
+Lodestar combines the single sharpest idea from several well-known agent-workflow repos while staying a single installable skill with zero required packages:
 
 - **Evidence before completion** (`obra/superpowers`): no "done" without real command/test output or an honest note on what couldn't be verified.
 - **Anti-rationalization table** (`addyosmani/agent-skills`): blocks common excuses agents invent to skip questions, checks, or local skill scanning.
