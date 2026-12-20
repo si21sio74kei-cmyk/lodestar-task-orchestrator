@@ -183,6 +183,35 @@ def parse_frontmatter(txt: str) -> dict:
 
 # ------------------------------ scanning ------------------------------
 
+# WorkBuddy 插件缓存里的版本目录，形如 5.13.2-wb.46730741.g396a5079.h9939c5411d88
+# 插件自动升级会残留多个旧版本子目录，导致扫描虚高 + 去重记录爆炸，需识别并只留最新。
+# 注意：git 短哈希用的是 [0-9a-z]（含 g 等非 hex 字母），不能只用 [0-9a-f]。
+_VERSION_DIR_RE = re.compile(
+    r"^\d+\.\d+\.\d+-wb\.[0-9a-z]+\.[0-9a-z]+\.[0-9a-z]+$", re.IGNORECASE
+)
+
+
+def _version_sort_key(name: str) -> tuple:
+    """从版本目录名里提取可比较的排序键（主版本号三元组 + 剩余串）。"""
+    m = re.match(r"^(\d+)\.(\d+)\.(\d+)(.*)$", name)
+    if not m:
+        return (0, 0, 0, name)
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)), m.group(4))
+
+
+def _filter_latest_version_dirs(dirs: list[str]) -> list[str]:
+    """把目录列表里的「版本哈希目录」收敛为最新一个，其余（旧版本）剔除。
+
+    仅当目录里存在 >=2 个版本目录时才收敛；单版本/非版本目录原样保留，
+    避免误伤那些本身就以版本号命名的正常技能目录。
+    """
+    ver_dirs = [d for d in dirs if _VERSION_DIR_RE.match(d)]
+    if len(ver_dirs) < 2:
+        return dirs
+    latest = max(ver_dirs, key=_version_sort_key)
+    return [d for d in dirs if not (_VERSION_DIR_RE.match(d) and d != latest)]
+
+
 def iter_skill_files(root: Path, mode: str):
     """产出 root 下的 SKILL.md 路径。mode: shallow / recursive / auto。"""
     if not root.is_dir():
@@ -212,6 +241,8 @@ def iter_skill_files(root: Path, mode: str):
 
     for r, dirs, files in os.walk(root, followlinks=False):
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not d.startswith(".")]
+        # 插件缓存残留多版本目录时，只保留最新版本，旧版本不再深入扫描
+        dirs[:] = _filter_latest_version_dirs(dirs)
         rel_parts = Path(os.path.relpath(r, root)).parts
         # 插件里的 references/ 是子文档，不是独立 skill
         if "references" in rel_parts:
@@ -712,12 +743,19 @@ _REF_PATH_RE = re.compile(
 
 
 def resolve_health_target(target: str, items: list[dict]) -> tuple[Path | None, dict | None]:
-    """把技能名或路径解析成实际目录。优先按技能名查扫描结果，再按路径。"""
+    """把技能名或路径解析成实际目录。优先按技能名查扫描结果，再按路径。
+
+    注意：扫描时会把本技能（SELF）从 items 里排除（防止自引用调度），
+    因此「对本技能自身做体检」时 items 里找不到，需额外兜底到 SKILL_DIR。
+    """
     low = target.strip().lower()
     for it in items:
         if it["name"].lower() == low or it["dir"].lower() == low:
             md = Path(it["path"])
             return md.parent, it
+    # 兜底：目标是本技能自身（SELF 名或指向自身目录），扫描时被排除，需手动解析
+    if low == SELF.lower() or Path(SKILL_DIR).name.lower() == low or Path(SKILL_DIR).as_posix().lower() == Path(target).expanduser().as_posix().lower():
+        return Path(SKILL_DIR), None
     # 路径样式（绝对/含分隔符/以 . 开头）才当路径解析
     p = Path(target).expanduser()
     looks_like_path = p.is_absolute() or ("/" in target or "\\" in target) or target.startswith(".")
@@ -855,6 +893,23 @@ def health_check(target: str, items: list[dict], run_guard: bool = True) -> dict
     return report
 
 
+def print_profile(profile: dict | None) -> None:
+    """人类可读的项目画像输出。"""
+    if not profile:
+        print("# 项目画像：未提供 --project 路径，无法生成画像")
+        return
+    print(f"# 项目画像：{profile.get('path', '')}")
+    types = profile.get("project_types") or {}
+    print(f"  识别类型：" + (", ".join(f"{k}×{v}" for k, v in types.items()) or "未识别到明确类型"))
+    kws = profile.get("keywords") or []
+    print(f"  关键词：{'、'.join(kws) if kws else '（无）'}")
+    print(f"  扫描文件数：{profile.get('file_count_scanned', 0)}")
+    docs = profile.get("documents") or []
+    print(f"  文档（{len(docs)}）：" + ("、".join(docs[:10]) if docs else "（无）"))
+    roots = profile.get("root_files") or []
+    print(f"  根目录文件（{len(roots)}）：" + ("、".join(roots[:10]) if roots else "（无）"))
+
+
 def print_health(report: dict) -> None:
     icons = {"pass": "[OK]  ", "warn": "[WARN]", "fail": "[FAIL]"}
     print(f"# 技能体检：{report['target']}　结论：{report['verdict'].upper()}")
@@ -953,7 +1008,7 @@ def main() -> int:
     if args.recall:
         print(json.dumps({
             "query": args.recall,
-            "recalled": recall_skills(args.recall, top=args.top),
+            "recalled": recall_skills(args.recall, top=args.top or 3),
         }, ensure_ascii=False, indent=2))
         return 0
 
@@ -967,7 +1022,7 @@ def main() -> int:
             print(json.dumps(report, ensure_ascii=False, indent=2))
         else:
             print_health(report)
-        return 0 if report["verdict"] != "unhealthy" else 2
+        return 0 if report["verdict"] in ("healthy", "warning") else 2
 
     if args.kw:
         items = match_keywords(items, args.kw)
@@ -980,6 +1035,14 @@ def main() -> int:
             project_tokens += tokenize(kw, vocab_probe)
         seen_p = set()
         project_tokens = [t for t in project_tokens if not (t in seen_p or seen_p.add(t))]
+
+    # 只输出项目画像（--profile 单独使用，不带 --match/--decompose）
+    if args.profile and not args.match and not args.decompose:
+        if args.json:
+            print(json.dumps(profile, ensure_ascii=False, indent=2))
+        else:
+            print_profile(profile)
+        return 0
 
     # 任务分解：每个子任务单独匹配
     if args.decompose:
