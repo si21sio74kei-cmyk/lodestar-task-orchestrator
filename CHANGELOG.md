@@ -2,6 +2,12 @@
 
 All notable changes to Lodestar are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.0] - 2026-12-20
+
+### Added
+- **Comparison graphic** at `docs/compare.svg` — a single-glance "same prompt, two outcomes" visual (without vs. with Lodestar), embedded at the top of both READMEs. Built for community posts (Reddit / HN / X) where a picture beats a paragraph.
+- **Research-backed growth strategy** in `GROWTH.md`: star ≠ usage, the three-wave rollout (0–100 / 100–1000 / 1000+), real case numbers, anti-patterns, and posting timing.
+
 ## [1.2.0] - 2026-12-20
 
 ### Added

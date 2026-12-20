@@ -5,7 +5,7 @@ title: "Lodestar · 先问清楚，再调技能"
 display_name_en: "Lodestar — Clarify to 95%, Then Auto-Dispatch Skills"
 description: Task orchestration meta-skill / 任务调度元技能。Trigger when a user gives an underspecified task or says "用 Lodestar 帮我做…", "use Lodestar", "clarify before coding", "auto-select skills", "先问清楚再做", "不确定该用什么技能", "resume from handoff", "继续上次进度", or "check if this skill is broken" / "检查这个技能是不是坏了". Routes tasks by complexity (S direct / M lightweight delta / L full 95% gate + decomposition), reads project rule files first, surfaces explicit assumptions, matches local skills before audited GitHub skills, requires evidence before claiming completion, and tracks resume state in 问题清单.md (or existing ISSUES.md). Skip for clear single-step requests or pure Q&A.
 agent_created: true
-version: "1.2.0"
+version: "1.3.0"
 ---
 
 # Lodestar
